@@ -172,12 +172,9 @@ dialog.pal::backdrop { background: rgb(0 0 0 / .45); }
 .site-foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; font: 13px var(--mono); color: var(--dim); }
 @media (max-width: 480px) { .facts { grid-template-columns: minmax(0, 1fr); } }
 
-/* background: a slow ASCII-shaded field behind the hero, fading out before the timeline */
-.hero { position: relative; isolation: isolate; }
-.ascii { position: absolute; inset: 0 0 -80px; width: 100%; height: calc(100% + 80px); z-index: -1; pointer-events: none; color: var(--dim); opacity: .45;
-  -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent), linear-gradient(to right, transparent 25%, #000 70%);
-  -webkit-mask-composite: source-in; mask-image: linear-gradient(to bottom, #000 40%, transparent), linear-gradient(to right, transparent 25%, #000 70%); mask-composite: intersect; }
-@media (max-width: 899px) { .ascii { -webkit-mask-image: linear-gradient(to bottom, #000 20%, transparent 70%); mask-image: linear-gradient(to bottom, #000 20%, transparent 70%); } }
+/* background: branching signal lines (see src/scripts/background.ts) */
+.growth { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; color: var(--dim); }
+.growth-head { color: var(--accent); }
 
 /* terminal touches */
 .pre { color: var(--accent); font-weight: 400; margin-right: 2px; }
@@ -191,4 +188,3 @@ dialog.pal::backdrop { background: rgb(0 0 0 / .45); }
 .overview:hover .lights i:nth-child(2) { background: #febc2e; }
 .overview:hover .lights i:nth-child(3) { background: #28c840; }
 @media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
-@media (max-width: 899px) { .ascii { opacity: .28; } }
