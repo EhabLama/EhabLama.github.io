@@ -1,11 +1,10 @@
 ---
-# SAMPLE
 year: 2026
 type: project
 title: "Personal website"
 org: "Personal"
 tags: [astro, typescript]
-order: 8
+order: 0
 ---
 
-This site. Static Astro build with a scroll-linked timeline.
+This site. A static Astro build with a scroll-linked timeline, search and a printable CV.

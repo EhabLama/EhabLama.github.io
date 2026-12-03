@@ -6,7 +6,12 @@ const d = cv.data;
 const all = byYear.flatMap((y) => y.items);
 const count = (t: string) => all.filter((e) => e.data.type === t).length;
 const span = byYear.length ? byYear[0].year - byYear[byYear.length - 1].year + 1 : 0;
-const asc = [...byYear].reverse();
+const first = byYear.length ? byYear[byYear.length - 1].year : 0;
+// Every year in range, including empty ones, so gaps are visible.
+const asc = Array.from({ length: span }, (_, i) => {
+  const year = first + i;
+  return { year, items: byYear.find((y) => y.year === year)?.items ?? [] };
+});
 const email = d.links.find((l) => l.href.startsWith('mailto:'));
 ---
 <section class="band hero" id="top">
@@ -25,15 +30,17 @@ const email = d.links.find((l) => l.href.startsWith('mailto:'));
     <figure class="overview" style={`--n:${asc.length};--max:${Math.max(1, ...asc.map((y) => y.items.length))}`} aria-label="Milestones per year">
       <div class="overview-h"><b>{span} years at a glance</b><span class="meta">click a year to jump</span></div>
       <div class="stats">
-        <div class="t-work"><strong>{count('work')}</strong><span>work milestones</span></div>
-        <div class="t-edu"><strong>{count('edu')}</strong><span>education</span></div>
+        <div class="t-work"><strong>{count('work')}</strong><span>roles</span></div>
+        <div class="t-edu"><strong>{count('edu')}</strong><span>degrees</span></div>
         <div class="t-project"><strong>{count('project')}</strong><span>side projects</span></div>
       </div>
       <div class="cols">
         {asc.map((y) => (
-          <a class="col" href={`#y${y.year}`} aria-label={`${y.year}: ${y.items.length} milestones`}>
-            {[...y.items].sort((a, b) => a.data.type.localeCompare(b.data.type)).map((e) => <i class={`t-${e.data.type}`} title={e.data.title}></i>)}
-          </a>
+          y.items.length ? (
+            <a class="col" href={`#y${y.year}`} aria-label={`${y.year}: ${y.items.length} milestones`}>
+              {[...y.items].sort((a, b) => a.data.type.localeCompare(b.data.type)).map((e) => <i class={`t-${e.data.type}`} title={e.data.title}></i>)}
+            </a>
+          ) : <span class="col empty" aria-hidden="true"></span>
         ))}
       </div>
       <div class="col-labels">{asc.map((y) => <span>'{String(y.year).slice(2)}</span>)}</div>

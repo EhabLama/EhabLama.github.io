@@ -1,44 +1,58 @@
 ---
-# SAMPLE CONTENT. Replace with the real CV, then set `sample: false`.
-sample: true
-name: Hobie
-role: Software engineer
-location: City, Country
-summary: Engineer working across product and platform. I like small teams, clear systems and shipping things people use. Side projects keep me honest about the tools I recommend.
+sample: false
+name: Ehab Alama
+role: Full-stack engineer
+location: Bali, Indonesia
+summary: Full-stack engineer shipping production software since 2018, across startups and consultancies in Malaysia and Australia. I now lead engineering at a small Australian company, where much of the work is building the tooling that lets a small team ship like a bigger one.
 # pdf: /cv.pdf
 skills:
-  - { label: Languages, items: [TypeScript, Python, Go, Rust, SQL] }
-  - { label: Frameworks, items: [React, Node.js, Flask] }
-  - { label: Infrastructure, items: [Docker, Kubernetes, Linux, CI/CD, PostgreSQL] }
-  - { label: Languages spoken, items: [English, Arabic] }
+  - { label: Languages, items: [TypeScript/JavaScript, "C#", Go, Python] }
+  - { label: Backend, items: [NestJS, Node.js, .NET, Django, Microservices] }
+  - { label: Frontend, items: [React, Vue.js, PWA, Capacitor] }
+  - { label: Cloud & infra, items: [Azure, AWS, Kubernetes, Redis, SharePoint Online, Entra ID] }
+  - { label: AI tooling, items: [Claude Code, OpenCode, Multi-agent orchestration, MCP] }
 links:
-  - { label: Email, text: hello@example.com, href: "mailto:hello@example.com" }
+  - { label: Email, text: EhabAlama@outlook.com, href: "mailto:EhabAlama@outlook.com" }
   - { label: GitHub, text: github.com/EhabLama, href: "https://github.com/EhabLama" }
-  - { label: LinkedIn, text: linkedin.com/in/your-handle, href: "https://www.linkedin.com/" }
 ---
 
 ## Experience
 
-### Senior software engineer · Northwind Labs
-*2026 – present*
+### Senior Analyst Programmer (Technical Lead) · ENPNT
+*Remote, Australia · Jun 2026 – present*
 
-- Leads a four-person platform team responsible for build, deploy and observability.
-- Cut median deploy time from 14 to 4 minutes.
+- Set technical direction with the CTO and founder: architecture, technology choices and build-vs-buy calls.
+- Own engineering standards, code review and QA process across the full stack.
+- Built an AI-driven QA system that automatically tests new code before it ships, removing the team's QA bottleneck, then packaged it as a reusable tool for future projects.
+- Work directly with clients to define requirements, then take features from design to production.
+- Main technical contact for outsourcing partners; involved in hiring as the team grows.
 
-### Software engineer · Northwind Labs
-*2024 – 2026*
+### M365 Developer · Engage Squared
+*Remote, Australia · Feb 2025 – Apr 2026*
 
-- Built real-time collaborative editing for the core product.
-- Owned the billing service migration to PostgreSQL.
+Full-stack developer at a Microsoft 365 consultancy, working on Brief Connect (a platform government departments use to create, track and approve briefs and official correspondence) alongside client migration projects.
 
-### Software engineering intern · Contoso
-*Summer 2022*
+- Built features across a C#/.NET backend and React frontend, on SharePoint Online and Entra ID.
+- Took on Azure cloud and infrastructure work alongside feature development.
+- Worked directly with clients, walking them through reported bugs and scoping feature requests.
+- Delivered Microsoft 365 migration projects for several clients, moving thousands of users onto Microsoft services.
 
-- Built internal analytics dashboards used by the data team.
+### Full Stack Engineer · SOCAR Mobility Malaysia
+*Kuala Lumpur · Feb 2022 – Feb 2025 · Intern → contract → full-time*
+
+- Built new microservices in NestJS and Go for a car-sharing platform.
+- Led cost-reduction projects across AWS and Kubernetes infrastructure.
+- Delivered features end to end, from Vue.js frontends to backend services, often owning whole projects.
+
+### Frontend Engineer · Fave
+*Kuala Lumpur · Nov 2018 – Mar 2019 · Intern → contract*
+
+Part of the team building Fave's PWA, working on the React frontend against an Elixir/Phoenix backend.
 
 ## Education
 
-### BSc Computer Science · State University
-*2020 – 2023*
+### B.Sc. (Hons) Computer Science, Software Engineering · City University
+*Kuala Lumpur · 2020 – 2022*
 
-Focus on distributed systems. Thesis on cache consistency.
+### B.Sc. (Hons) Games Technology · Limkokwing University
+*Cyberjaya · 2016 – 2019*
