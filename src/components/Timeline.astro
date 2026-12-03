@@ -25,7 +25,6 @@ const filters = [['all', 'All'], ['work', 'Work'], ['edu', 'Education'], ['proje
           {groups.map((g) => <li><a href={`#y${g.year}`} data-year={g.year}>{g.year}<small>{g.items.length}</small></a></li>)}
         </ol>
         <div class="bar"><i></i></div>
-        <p class="hint"><kbd>J</kbd> <kbd>K</kbd> step through entries</p>
       </nav>
       <div class="graph" id="graph">
         <div class="lane a"></div><div class="lane b"></div>

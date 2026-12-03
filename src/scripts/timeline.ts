@@ -104,25 +104,6 @@ export function initTimeline() {
     if (el?.hidden || el?.closest('[hidden]')) setFilter('all');
   });
 
-  // J / K steps through visible entries.
-  addEventListener('keydown', (ev) => {
-    const t = ev.target as HTMLElement;
-    if (ev.metaKey || ev.ctrlKey || ev.altKey || t.closest('input, textarea, dialog')) return;
-    const k = ev.key.toLowerCase();
-    if (k !== 'j' && k !== 'k') return;
-    const vis = entries.filter((e) => !e.hidden);
-    const mid = innerHeight * 0.4;
-    let i = vis.findIndex((e) => e.getBoundingClientRect().top > mid + 4);
-    if (i === -1) i = vis.length;
-    const target = k === 'j' ? vis[i] : vis[Math.max(0, i - 2)];
-    if (!target) return;
-    ev.preventDefault();
-    for (const e of entries) e.classList.remove('sel');
-    target.classList.add('sel');
-    openBefore(target);
-    target.focus({ preventScroll: true });
-    target.scrollIntoView({ behavior: reduce() ? 'auto' : 'smooth', block: 'start' });
-  });
 
   update();
 }

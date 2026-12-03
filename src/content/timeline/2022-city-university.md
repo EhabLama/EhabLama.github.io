@@ -3,8 +3,9 @@ year: 2022
 type: edu
 title: "B.Sc. (Hons) Computer Science, Software Engineering"
 org: "City University, Kuala Lumpur"
-period: "2020 – 2022"
+period: "Jan 2020 – Dec 2022"
 tags: []
-order: 0
+order: 4
 ---
 
+Specialised in software engineering, focusing on cloud computing.
