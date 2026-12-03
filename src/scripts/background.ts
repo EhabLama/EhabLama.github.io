@@ -1,30 +1,35 @@
 /**
- * Background: branching "signal" lines.
+ * Background: chip-style traces.
  *
- * Several walkers wander across the page, steered by a slowly changing flow field
- * (layered trig noise) plus a little random jitter. Each walker occasionally splits
- * into two at a slight angle. A coarse occupancy grid stops lines from crossing
- * existing ones, so they bend around and terminate like roots or circuit traces.
- * Old trails fade out and their cells free up, so the pattern never settles or repeats.
+ * Traces grow on a grid like the routing on a processor die: long straight runs,
+ * short 45-degree jogs, occasional branches, and pads where a trace starts or ends.
+ * Traces often start as a parallel "bus" that shares one random sequence, so its
+ * lines turn together until something blocks one of them. An occupancy grid keeps
+ * traces from crossing. Old traces fade and free their cells, so it never repeats.
  */
-type Walker = { x: number; y: number; a: number; age: number; life: number; px: number; py: number };
+type Trace = { cx: number; cy: number; d: number; run: number; t: number; rng: () => number; age: number; life: number };
 
-const CELL = 7;            // occupancy grid size, px
-const SPEED = 1.15;        // px per step
-const STEPS = 2;           // simulation steps per frame
-const MAX_WALKERS = 16;
-const SPLIT = 0.011;       // chance per step to branch
+const PITCH = 9;           // grid spacing, px
+const SPEED = 1.7;         // px per frame
+const MAX_TRACES = 24;
 const LAYERS = 4;          // trail buffers; each holds LAYER_SECS of drawing
-const LAYER_SECS = 6;      // so a line fully fades after LAYERS * LAYER_SECS seconds
-const TRAIL_LIFE = LAYERS * LAYER_SECS * 60 * STEPS; // steps before a cell can be reused
+const LAYER_SECS = 7;      // a trace fully fades after LAYERS * LAYER_SECS seconds
+const DIRS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+
+const mulberry = (seed: number) => () => {
+  seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
 
 export function initBackground() {
   const canvas = document.querySelector<HTMLCanvasElement>('canvas.growth');
-  if (canvas) runGrowth(canvas);
+  if (canvas) runTraces(canvas);
   typeName();
 }
 
-function runGrowth(canvas: HTMLCanvasElement) {
+function runTraces(canvas: HTMLCanvasElement) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ctx = canvas.getContext('2d')!;
   const probe = document.createElement('i');
@@ -32,153 +37,165 @@ function runGrowth(canvas: HTMLCanvasElement) {
   probe.hidden = true;
   document.body.appendChild(probe);
 
-  let W = 0, H = 0, gw = 0, gh = 0, grid = new Int32Array(0), step = 1;
+  let W = 0, H = 0, gw = 0, gh = 0, grid = new Float64Array(0);
   let line = '', head = '';
-  let walkers: Walker[] = [];
-  const rand = (a: number, b: number) => a + Math.random() * (b - a);
+  let traces: Trace[] = [];
+  const life = LAYERS * LAYER_SECS * 1000;
+  const now = () => performance.now();
 
   const colors = () => {
     line = getComputedStyle(canvas).color;
     probe.hidden = false; head = getComputedStyle(probe).color; probe.hidden = true;
   };
+  const layers = Array.from({ length: LAYERS }, () => document.createElement('canvas'));
+  const lctx = layers.map((c) => c.getContext('2d')!);
+  let top = 0, layerStart = 0;
+
   const reset = () => {
     const dpr = Math.min(2, devicePixelRatio || 1);
     W = innerWidth; H = innerHeight;
     canvas.width = W * dpr; canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    gw = Math.ceil(W / CELL); gh = Math.ceil(H / CELL);
-    grid = new Int32Array(gw * gh).fill(-1e9);
-    walkers = [];
+    layers.forEach((c, i) => { c.width = canvas.width; c.height = canvas.height; lctx[i].setTransform(dpr, 0, 0, dpr, 0, 0); });
+    gw = Math.floor(W / PITCH); gh = Math.floor(H / PITCH);
+    grid = new Float64Array(gw * gh).fill(-1e12);
+    traces = [];
+    layerStart = now();
     colors();
   };
 
-  // Smooth, slowly drifting direction field.
-  const field = (x: number, y: number, t: number) =>
-    Math.sin(x * 0.0031 + t * 0.00013) * 1.7 +
-    Math.cos(y * 0.0043 - t * 0.0001) * 1.3 +
-    Math.sin((x + y) * 0.0017 + t * 0.00007) * 1.1;
+  const idx = (cx: number, cy: number) => (cx < 1 || cy < 1 || cx >= gw - 1 || cy >= gh - 1 ? -1 : cy * gw + cx);
+  const free = (cx: number, cy: number, t: number) => { const i = idx(cx, cy); return i >= 0 && t - grid[i] > life; };
+  const px = (c: number) => c * PITCH + 0.5;
+  const pen = () => lctx[top];
 
-  const cellAt = (x: number, y: number) => {
-    const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
-    return cx < 0 || cy < 0 || cx >= gw || cy >= gh ? -1 : cy * gw + cx;
+  const pad = (cx: number, cy: number, filled: boolean) => {
+    const g = pen();
+    g.beginPath();
+    g.arc(px(cx), px(cy), filled ? 1.8 : 2.4, 0, Math.PI * 2);
+    if (filled) { g.fillStyle = line; g.fill(); } else { g.strokeStyle = line; g.lineWidth = 1; g.stroke(); }
   };
 
-  // True if no recent line passes within r cells of (x, y): new lines start in open space.
-  const clear = (x: number, y: number, r: number) => {
-    const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
-    for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
-      const gx = cx + i, gy = cy + j;
-      if (gx >= 0 && gy >= 0 && gx < gw && gy < gh && step - grid[gy * gw + gx] < TRAIL_LIFE) return false;
-    }
-    return true;
-  };
-  const spawn = () => {
-    // Start at a free spot, heading roughly with the field so the first stretch is smooth.
-    for (let k = 0; k < 12; k++) {
-      const x = rand(0, W), y = rand(0, H), c = cellAt(x, y);
-      if (c < 0 || !clear(x, y, 4)) continue;
-      walkers.push({ x, y, a: field(x, y, step) + rand(-0.5, 0.5), age: 0, life: rand(900, 2200), px: x, py: y });
+  const nextRun = (d: number, r: () => number) => (d % 2 ? 1 + Math.floor(r() * 3) : 5 + Math.floor(r() * 22));
+
+  const spawn = (t: number) => {
+    for (let k = 0; k < 15; k++) {
+      const d = Math.floor(Math.random() * 4) * 2; // start orthogonal
+      const n = Math.random() < 0.55 ? 2 + Math.floor(Math.random() * 4) : 1; // bus width
+      const cx = 2 + Math.floor(Math.random() * (gw - 4)), cy = 2 + Math.floor(Math.random() * (gh - 4));
+      const [pdx, pdy] = DIRS[(d + 2) % 8]; // perpendicular, for bus spacing
+      const cells = Array.from({ length: n }, (_, i) => [cx + pdx * i * 2, cy + pdy * i * 2]);
+      // Need open space around the whole bus.
+      if (!cells.every(([x, y]) => [-2, -1, 0, 1, 2].every((o) => free(x + o, y, t) && free(x, y + o, t)))) continue;
+      const seed = (Math.random() * 2 ** 31) | 0;
+      const span = 400 + Math.random() * 700;
+      for (const [x, y] of cells) {
+        const rng = mulberry(seed);
+        grid[idx(x, y)] = t;
+        pad(x, y, true);
+        traces.push({ cx: x, cy: y, d, run: nextRun(d, rng), t: 0, rng, age: 0, life: span });
+      }
       return;
     }
   };
 
-  const advance = () => {
-    step++;
-    const next: Walker[] = [];
-    for (const w of walkers) {
-      const target = field(w.x, w.y, step);
-      const da = Math.atan2(Math.sin(target - w.a), Math.cos(target - w.a));
-      w.a += da * 0.03 + rand(-0.035, 0.035);
-      w.age++;
-      if (w.age > w.life) continue;
-      const cur = cellAt(w.x, w.y);
-      // If the way ahead is taken, try veering left or right before giving up.
-      let moved = false;
-      for (const turn of [0, 0.4, -0.4]) {
-        const a = w.a + turn;
-        const nx = w.x + Math.cos(a) * SPEED, ny = w.y + Math.sin(a) * SPEED;
-        const c = cellAt(nx, ny);
-        if (c < 0) break; // left the screen
-        if (c !== cur && step - grid[c] < TRAIL_LIFE) continue;
-        if (c !== cur) grid[c] = step;
-        w.a = a; w.px = w.x; w.py = w.y; w.x = nx; w.y = ny; moved = true;
-        break;
+  // Called when a trace reaches the centre of a cell: pick where to go next.
+  const route = (tr: Trace, t: number): boolean => {
+    tr.run--;
+    if (tr.run <= 0) {
+      if (tr.d % 2) tr.d = (tr.d + (tr.rng() < 0.5 ? 1 : 7)) % 8; // finish a jog: back to orthogonal
+      else if (tr.rng() < 0.7) tr.d = (tr.d + (tr.rng() < 0.5 ? 1 : 7)) % 8; // start a 45-degree jog
+      tr.run = nextRun(tr.d, tr.rng);
+    }
+    // Try straight on, then a 45-degree turn; otherwise the trace ends in a pad.
+    for (const turn of [0, 1, 7]) {
+      const d = (tr.d + turn) % 8;
+      const [dx, dy] = DIRS[d];
+      if (!free(tr.cx + dx, tr.cy + dy, t)) continue;
+      // Don't cut diagonally between two occupied cells.
+      if (d % 2 && !free(tr.cx + dx, tr.cy, t) && !free(tr.cx, tr.cy + dy, t)) continue;
+      if (turn) tr.run = nextRun(d, tr.rng);
+      tr.d = d;
+      return true;
+    }
+    return false;
+  };
+
+  const step = (t: number) => {
+    const g = pen();
+    g.strokeStyle = line; g.lineWidth = 1; g.lineCap = 'square';
+    g.beginPath();
+    const out: Trace[] = [];
+    for (const tr of traces) {
+      const [dx, dy] = DIRS[tr.d];
+      const len = (dx && dy ? Math.SQRT2 : 1) * PITCH;
+      const x0 = px(tr.cx) + dx * PITCH * tr.t, y0 = px(tr.cy) + dy * PITCH * tr.t;
+      tr.t += SPEED / len;
+      const tt = Math.min(1, tr.t);
+      g.moveTo(x0, y0);
+      g.lineTo(px(tr.cx) + dx * PITCH * tt, px(tr.cy) + dy * PITCH * tt);
+      tr.age++;
+      if (tr.t < 1) { out.push(tr); continue; }
+      tr.cx += dx; tr.cy += dy; tr.t = 0;
+      grid[idx(tr.cx, tr.cy)] = t;
+      if (tr.age > tr.life || !route(tr, t)) { g.stroke(); pad(tr.cx, tr.cy, false); g.beginPath(); continue; }
+      out.push(tr);
+      // Branch off at 90 or 45 degrees.
+      if (tr.age > 60 && Math.random() < 0.025 && traces.length < MAX_TRACES) {
+        const bd = (tr.d + [2, 6, 1, 7][Math.floor(Math.random() * 4)]) % 8;
+        out.push({ cx: tr.cx, cy: tr.cy, d: bd, run: nextRun(bd, tr.rng), t: 0, rng: mulberry((Math.random() * 2 ** 31) | 0), age: 0, life: tr.life * 0.6 });
       }
-      if (!moved) continue;
-      next.push(w);
-      if (w.age > 30 && Math.random() < SPLIT && walkers.length + next.length < MAX_WALKERS * 1.5) {
-        const s = Math.random() < 0.5 ? 1 : -1;
-        next.push({ x: w.x, y: w.y, a: w.a + s * rand(0.45, 0.9), age: 0, life: w.life * 0.7, px: w.x, py: w.y });
-      }
     }
-    walkers = next.slice(0, MAX_WALKERS);
-    if (walkers.length < 9 && Math.random() < 0.15) spawn();
+    g.stroke();
+    traces = out.slice(0, MAX_TRACES + 8);
+    if (traces.length < MAX_TRACES * 0.5 && Math.random() < 0.06) spawn(t);
   };
 
-  const heads = () => {
-    ctx.globalAlpha = 0.9;
-    ctx.fillStyle = head;
-    for (const w of walkers) { ctx.beginPath(); ctx.arc(w.x, w.y, 1.3, 0, Math.PI * 2); ctx.fill(); }
-  };
-
-  // Trails are drawn into a ring of layers. The newest layer is fully opaque; older ones are
-  // composited with decreasing alpha and the oldest is cleared and reused, so lines fade out cleanly.
-  const layers = Array.from({ length: LAYERS }, () => document.createElement('canvas'));
-  const lctx = layers.map((c) => c.getContext('2d')!);
-  let head0 = 0, layerStart = 0;
-  const syncTrail = () => {
-    layers.forEach((c, i) => { c.width = canvas.width; c.height = canvas.height; lctx[i].setTransform(ctx.getTransform()); });
-    layerStart = performance.now();
-  };
-
-  const tick = (now = performance.now()) => {
-    const strength = W < 700 ? 0.26 : 0.36;
-    if (now - layerStart > LAYER_SECS * 1000) {
-      head0 = (head0 + 1) % LAYERS;
-      lctx[head0].clearRect(0, 0, W, H);
-      layerStart = now;
+  const frame = (t: number) => {
+    if (t - layerStart > LAYER_SECS * 1000) {
+      top = (top + 1) % LAYERS;
+      lctx[top].clearRect(0, 0, W, H);
+      layerStart = t;
     }
-    const t = lctx[head0];
-    t.lineCap = 'round'; t.strokeStyle = line; t.lineWidth = 1;
-    t.beginPath();
-    for (let i = 0; i < STEPS; i++) {
-      advance();
-      for (const w of walkers) { t.moveTo(w.px, w.py); t.lineTo(w.x, w.y); }
-    }
-    t.stroke();
-    const p = (now - layerStart) / (LAYER_SECS * 1000);
+    step(t);
+    const p = (t - layerStart) / (LAYER_SECS * 1000);
+    const strength = W < 700 ? 0.24 : 0.4;
     ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, W, H);
     for (let k = LAYERS - 1; k >= 0; k--) {
-      const age = k + p; // in layers
-      ctx.globalAlpha = strength * Math.max(0, 1 - age / LAYERS);
-      ctx.drawImage(layers[(head0 - k + LAYERS) % LAYERS], 0, 0, W, H);
+      ctx.globalAlpha = strength * Math.max(0, 1 - (k + p) / LAYERS);
+      ctx.drawImage(layers[(top - k + LAYERS) % LAYERS], 0, 0, W, H);
     }
-    heads();
+    // Signal heads.
+    ctx.globalAlpha = 0.95;
+    ctx.fillStyle = head;
+    for (const tr of traces) {
+      const [dx, dy] = DIRS[tr.d];
+      ctx.fillRect(px(tr.cx) + dx * PITCH * tr.t - 1.5, px(tr.cy) + dy * PITCH * tr.t - 1.5, 3, 3);
+    }
   };
 
-  const start = () => { reset(); syncTrail(); for (let i = 0; i < 10; i++) spawn(); };
+  const start = () => { reset(); const t = now(); for (let i = 0; i < 6; i++) spawn(t); };
   start();
 
   if (reduce) {
     // Grow a still image instead of animating.
-    for (let i = 0; i < 700; i++) tick(layerStart + 1);
+    const t = now();
+    for (let i = 0; i < 1500; i++) step(t);
+    frame(t);
   } else {
-    let running = true;
-    const loop = (now: number) => { if (running) tick(now); requestAnimationFrame(loop); };
+    const loop = (t: number) => { if (!document.hidden) frame(t); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
-    document.addEventListener('visibilitychange', () => { running = !document.hidden; });
   }
 
   let rt = 0;
   addEventListener('resize', () => {
     clearTimeout(rt);
     // Ignore height-only changes from mobile browser bars.
-    rt = window.setTimeout(() => { if (Math.abs(innerWidth - W) > 40 || Math.abs(innerHeight - H) > 160) { start(); } }, 200);
+    rt = window.setTimeout(() => { if (Math.abs(innerWidth - W) > 40 || Math.abs(innerHeight - H) > 160) start(); }, 200);
   });
-  const recolor = () => { colors(); };
-  new MutationObserver(recolor).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolor);
+  new MutationObserver(colors).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', colors);
 }
 
 function typeName() {
