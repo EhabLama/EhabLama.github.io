@@ -28,7 +28,6 @@ export function initPalette() {
     if (!li) return;
     dlg.close();
     const { href, action } = li.dataset;
-    if (action === 'print') return window.print();
     if (action === 'theme') {
       const r = document.documentElement;
       const now = r.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -40,6 +39,7 @@ export function initPalette() {
     if (!href.startsWith('#')) { location.href = href; return; }
     const id = href.slice(1);
     document.dispatchEvent(new CustomEvent('timeline:show', { detail: id }));
+    document.dispatchEvent(new CustomEvent('timeline:jump', { detail: id }));
     const el = document.getElementById(id);
     if (!el) return;
     el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });

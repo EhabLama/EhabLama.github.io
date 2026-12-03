@@ -14,6 +14,7 @@ const timeline = defineCollection({
     tags: z.array(z.string()).default([]),
     link: z.string().url().optional(),
     order: z.number().default(0),    // higher shows first within a year
+    pinned: z.boolean().default(false), // always shown open
   }),
 });
 

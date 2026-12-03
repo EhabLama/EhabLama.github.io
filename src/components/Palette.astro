@@ -6,14 +6,14 @@ const { cv, entries } = Astro.props;
 type Item = { label: string; group: string; href?: string; action?: string; k?: string; keys?: string };
 const items: Item[] = [
   { label: 'Timeline', group: 'Section', href: '#timeline' },
-  { label: 'CV', group: 'Section', href: '#cv' },
-  { label: 'Contact', group: 'Section', href: '#contact' },
+  { label: 'Skills', group: 'Section', href: '#skills' },
+  ...cv.data.skills.flatMap((g) => g.items.map((i) => ({ label: i, group: `Skill · ${g.label}`, href: '#skills' }))),
   ...entries.map((e) => ({
     label: e.data.title, group: `${TYPE_LABEL[e.data.type]} · ${e.data.year}`, href: `#e-${e.id}`, k: e.data.type,
     keys: [e.data.org, ...e.data.tags, e.data.year].join(' '),
   })),
   ...cv.data.links.map((l) => ({ label: l.text, group: l.label, href: l.href })),
-  { label: 'Print CV', group: 'Action', action: 'print' },
+  ...(cv.data.pdf ? [{ label: 'Download CV (PDF)', group: 'Action', href: cv.data.pdf }] : []),
   { label: 'Switch light / dark theme', group: 'Action', action: 'theme' },
 ];
 ---

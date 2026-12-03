@@ -23,7 +23,17 @@ export function initTimeline() {
       y.classList.toggle('past', past);
       if (past || !cur) cur = past ? y : cur ?? y;
     }
-    for (const e of entries) e.classList.toggle('past', e.getBoundingClientRect().top < mid);
+    const reveal = innerHeight * 0.72;
+    for (const e of entries) {
+      const top = e.getBoundingClientRect().top;
+      e.classList.toggle('past', top < mid);
+      if (e.classList.contains('pinned')) continue;
+      // Entries open once they reach the lower part of the screen and stay open above it,
+      // so nothing above the reader ever collapses and shifts the page.
+      const manual = e.dataset.manual;
+      const open = manual ? manual === 'open' : top < reveal || e.matches(':hover');
+      e.classList.toggle('open', open);
+    }
     const yr = cur?.dataset.year ?? '';
     let seen = false;
     for (const [y, a] of links) {
@@ -43,6 +53,38 @@ export function initTimeline() {
   let queued = false;
   addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; update(); }); } }, { passive: true });
   addEventListener('resize', update);
+
+  // Hover (on devices with a mouse) and click/tap open an entry by hand.
+  const canHover = matchMedia('(hover: hover)').matches;
+  for (const e of entries) {
+    if (!e.classList.contains('more') || e.classList.contains('pinned')) continue;
+    if (canHover) {
+      e.addEventListener('mouseenter', () => { if (!e.dataset.manual) e.classList.add('open'); });
+      e.addEventListener('mouseleave', () => update());
+    }
+    e.addEventListener('click', (ev) => {
+      if ((ev.target as HTMLElement).closest('a')) return;
+      // Open "on its own" means scroll opened it; a hover-only open counts as closed, so the click pins it.
+      const openNow = e.dataset.manual ? e.dataset.manual === 'open' : e.getBoundingClientRect().top < innerHeight * 0.72;
+      e.dataset.manual = openNow ? 'closed' : 'open';
+      update();
+    });
+  }
+
+  // Before jumping somewhere, open everything above the target so the page doesn't shift mid-scroll.
+  const openBefore = (target: Element) => {
+    document.documentElement.classList.add('instant');
+    for (const e of entries) {
+      if (e.classList.contains('more') && !e.dataset.manual && (e.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING)) e.classList.add('open');
+    }
+    requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('instant')));
+  };
+  document.addEventListener('click', (ev) => {
+    const a = (ev.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]');
+    const t = a && document.getElementById(a.getAttribute('href')!.slice(1));
+    if (t) openBefore(t);
+  }, true);
+  document.addEventListener('timeline:jump', (ev) => { const t = document.getElementById((ev as CustomEvent<string>).detail); if (t) openBefore(t); });
 
   // Filters
   const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
@@ -77,6 +119,7 @@ export function initTimeline() {
     ev.preventDefault();
     for (const e of entries) e.classList.remove('sel');
     target.classList.add('sel');
+    openBefore(target);
     target.focus({ preventScroll: true });
     target.scrollIntoView({ behavior: reduce() ? 'auto' : 'smooth', block: 'start' });
   });

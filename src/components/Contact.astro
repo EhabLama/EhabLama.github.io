@@ -3,13 +3,11 @@ import type { CollectionEntry } from 'astro:content';
 interface Props { cv: CollectionEntry<'cv'> }
 const { cv } = Astro.props;
 const d = cv.data;
+const email = d.links.find((l) => l.href.startsWith('mailto:'));
 ---
-<footer class="band contact" id="contact">
+<footer class="band site-foot">
   <div class="wrap">
-    <div><h2>Contact</h2><p>Email is the fastest way to reach me.</p></div>
-    <ul class="links">
-      {d.links.map((l) => <li><a href={l.href}><span>{l.label}</span><span>{l.text}</span><span aria-hidden="true">→</span></a></li>)}
-    </ul>
+    <span>© {new Date().getFullYear()} {d.name} · {d.location}</span>
+    {email && <a href={email.href}>{email.text}</a>}
   </div>
-  <div class="wrap foot">© {new Date().getFullYear()} {d.name}</div>
 </footer>

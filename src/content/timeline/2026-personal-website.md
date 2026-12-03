@@ -7,4 +7,4 @@ tags: [astro, typescript]
 order: 0
 ---
 
-This site. A static Astro build with a scroll-linked timeline, search and a printable CV.
+This site. A static Astro build with a scroll-linked timeline, search and a downloadable CV.
