@@ -1,0 +1,35 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { render } from 'astro:content';
+interface Props { cv: CollectionEntry<'cv'> }
+const { cv } = Astro.props;
+const { Content } = await render(cv);
+const d = cv.data;
+---
+<section class="band" id="cv">
+  <div class="wrap">
+    <div class="sec-h"><div><h2>CV</h2><p>The full version. Prints cleanly on one or two pages.</p></div></div>
+    <div class="cv">
+      <article class="doc">
+        <div class="print-only"><h1>{d.name}</h1><p>{d.role} · {d.location} · {d.links.map((l) => l.text).join(' · ')}</p></div>
+        <Content />
+      </article>
+      <aside class="aside">
+        <div class="card">
+          <h3>Skills</h3>
+          {d.skills.map((s) => <div class="skill"><b>{s.label}</b><ul class="tags">{s.items.map((i) => <li>{i}</li>)}</ul></div>)}
+        </div>
+        <div class="card">
+          <h3>Get a copy</h3>
+          {d.pdf
+            ? <a class="btn primary" href={d.pdf} download>Download PDF</a>
+            : <span class="btn" aria-disabled="true">PDF coming soon</span>}
+          <button class="btn" type="button" data-print>Print this CV</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+<script>
+  document.querySelector('[data-print]')?.addEventListener('click', () => window.print());
+</script>

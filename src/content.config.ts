@@ -2,35 +2,32 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
-// One Markdown file per milestone. The body becomes the description.
+// One Markdown file per milestone. The body is the description.
 const timeline = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/timeline' }),
   schema: z.object({
     year: z.number().int(),
     type: z.enum(['work', 'edu', 'project']),
     title: z.string(),
+    org: z.string().optional(),      // company, school, or "Personal"
+    period: z.string().optional(),   // e.g. "Jun – Sep"
     tags: z.array(z.string()).default([]),
     link: z.string().url().optional(),
-    // Higher shows first within a year.
-    order: z.number().default(0),
+    order: z.number().default(0),    // higher shows first within a year
   }),
 });
 
-// The CV: frontmatter drives the terminal greeting, skills and contact;
-// the Markdown body is the CV text itself.
+// The CV. Frontmatter feeds the header, sidebar and contact; the body is the CV text.
 const cv = defineCollection({
   loader: glob({ pattern: 'cv.md', base: './src/content' }),
   schema: z.object({
     name: z.string(),
-    handle: z.string(),
     role: z.string(),
     location: z.string(),
-    stack: z.array(z.string()),
-    status: z.string(),
-    codingSince: z.number().int(),
+    summary: z.string(),
     sample: z.boolean().default(false),
-    pdf: z.string().optional(),
-    skills: z.array(z.object({ label: z.string(), items: z.string() })),
+    pdf: z.string().optional(),      // e.g. /cv.pdf (put the file in public/)
+    skills: z.array(z.object({ label: z.string(), items: z.array(z.string()) })),
     links: z.array(z.object({ label: z.string(), text: z.string(), href: z.string() })),
   }),
 });

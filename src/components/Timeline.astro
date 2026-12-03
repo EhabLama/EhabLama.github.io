@@ -1,0 +1,52 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { render } from 'astro:content';
+import { TYPE_LABEL } from '../lib';
+interface Props { byYear: { year: number; items: CollectionEntry<'timeline'>[] }[] }
+const { byYear } = Astro.props;
+const groups = await Promise.all(byYear.map(async (y) => ({
+  year: y.year,
+  items: await Promise.all(y.items.map(async (e) => ({ e, Body: (await render(e)).Content }))),
+})));
+const filters = [['all', 'All'], ['work', 'Work'], ['edu', 'Education'], ['project', 'Projects']];
+---
+<section class="band" id="timeline">
+  <div class="wrap">
+    <div class="sec-h">
+      <div><h2>Timeline</h2><p>Work and study on the main line, side projects on the branch beside it. Newest first.</p></div>
+      <div class="filters" role="group" aria-label="Filter timeline">
+        {filters.map(([k, l]) => <button type="button" data-filter={k} aria-pressed={k === 'all' ? 'true' : 'false'}>{k !== 'all' && <i class={`dot t-${k}`}></i>}{l}</button>)}
+      </div>
+    </div>
+    <div class="tl">
+      <nav class="yindex" aria-label="Years">
+        <ol>
+          {groups.map((g) => <li><a href={`#y${g.year}`} data-year={g.year}>{g.year}<small>{g.items.length}</small></a></li>)}
+        </ol>
+        <div class="bar"><i></i></div>
+        <p class="hint"><kbd>J</kbd> <kbd>K</kbd> step through entries</p>
+      </nav>
+      <div class="graph" id="graph">
+        <div class="lane a"></div><div class="lane b"></div>
+        {groups.map((g) => (
+          <div class="yr" id={`y${g.year}`} data-year={g.year}>
+            <h3>{g.year}</h3>
+            {g.items.map(({ e, Body }) => (
+              <article class={`e t-${e.data.type}`} id={`e-${e.id}`} data-type={e.data.type} tabindex="-1">
+                <div class="kind">{TYPE_LABEL[e.data.type]}{e.data.period && <span>{e.data.period}</span>}</div>
+                <h4>{e.data.link ? <a href={e.data.link}>{e.data.title}</a> : e.data.title}</h4>
+                {e.data.org && <div class="org">{e.data.org}</div>}
+                <div class="desc"><Body /></div>
+                {e.data.tags.length > 0 && <ul class="tags">{e.data.tags.map((t) => <li>{t}</li>)}</ul>}
+              </article>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+  import { initTimeline } from '../scripts/timeline';
+  initTimeline();
+</script>

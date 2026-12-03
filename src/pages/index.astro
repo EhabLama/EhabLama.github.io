@@ -1,23 +1,21 @@
 ---
-// Scaffold only: proves the content collections load. The real layout comes from the design handoff.
-import { getCollection, getEntry, render } from 'astro:content';
 import Base from '../layouts/Base.astro';
-
-const cv = await getEntry('cv', 'cv');
-const entries = (await getCollection('timeline')).sort(
-  (a, b) => b.data.year - a.data.year || b.data.order - a.data.order,
-);
-const { Content: CvBody } = cv ? await render(cv) : { Content: null };
+import Header from '../components/Header.astro';
+import Hero from '../components/Hero.astro';
+import Timeline from '../components/Timeline.astro';
+import Cv from '../components/Cv.astro';
+import Contact from '../components/Contact.astro';
+import Palette from '../components/Palette.astro';
+import { loadSite } from '../lib';
+const { cv, entries, byYear } = await loadSite();
 ---
-<Base title={cv?.data.name ?? 'Portfolio'}>
+<Base title={`${cv.data.name} · ${cv.data.role}`} description={cv.data.summary}>
+  <Header name={cv.data.name} />
   <main>
-    <h1>{cv?.data.name}</h1>
-    <p>Site scaffold. Design coming soon.</p>
-    <h2>Timeline</h2>
-    <ul>
-      {entries.map((e) => <li>{e.data.year} · {e.data.type} · {e.data.title}</li>)}
-    </ul>
-    <h2>CV</h2>
-    {CvBody && <CvBody />}
+    <Hero cv={cv} byYear={byYear} />
+    <Timeline byYear={byYear} />
+    <Cv cv={cv} />
   </main>
+  <Contact cv={cv} />
+  <Palette cv={cv} entries={entries} />
 </Base>

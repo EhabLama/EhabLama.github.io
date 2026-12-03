@@ -1,0 +1,13 @@
+---
+interface Props { name: string }
+const { name } = Astro.props;
+---
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top">{name}</a>
+    <nav aria-label="Sections">
+      <a href="#timeline">Timeline</a><a href="#cv">CV</a><a href="#contact">Contact</a>
+    </nav>
+    <button class="search-btn" type="button" data-open-palette aria-label="Search the site">Search <kbd data-mod>Ctrl K</kbd></button>
+  </div>
+</header>
