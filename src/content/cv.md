@@ -16,7 +16,6 @@ links:
   - { label: Email, text: EhabAlama@outlook.com, href: "mailto:EhabAlama@outlook.com" }
   - { label: Phone, text: +62 851 9029 4818, href: "tel:+6285190294818" }
   - { label: GitHub, text: github.com/EhabLama, href: "https://github.com/EhabLama" }
-  # LinkedIn: add once the profile URL is known
-  # - { label: LinkedIn, text: linkedin.com/in/<handle>, href: "https://www.linkedin.com/in/<handle>" }
+  - { label: LinkedIn, text: linkedin.com/in/ehabalama, href: "https://www.linkedin.com/in/ehabalama/" }
   - { label: Website, text: ehablama.github.io, href: "https://ehablama.github.io" }
 ---

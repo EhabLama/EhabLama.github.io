@@ -9,6 +9,7 @@ const timeline = defineCollection({
     year: z.number().int(),
     type: z.enum(['work', 'edu', 'project']),
     title: z.string(),
+    label: z.string().optional(),    // overrides the type label, e.g. "Certification"
     org: z.string().optional(),      // company, school, or "Personal"
     period: z.string().optional(),   // e.g. "Jun – Sep"
     tags: z.array(z.string()).default([]),
