@@ -1,0 +1,23 @@
+---
+// Scaffold only: proves the content collections load. The real layout comes from the design handoff.
+import { getCollection, getEntry, render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+
+const cv = await getEntry('cv', 'cv');
+const entries = (await getCollection('timeline')).sort(
+  (a, b) => b.data.year - a.data.year || b.data.order - a.data.order,
+);
+const { Content: CvBody } = cv ? await render(cv) : { Content: null };
+---
+<Base title={cv?.data.name ?? 'Portfolio'}>
+  <main>
+    <h1>{cv?.data.name}</h1>
+    <p>Site scaffold. Design coming soon.</p>
+    <h2>Timeline</h2>
+    <ul>
+      {entries.map((e) => <li>{e.data.year} · {e.data.type} · {e.data.title}</li>)}
+    </ul>
+    <h2>CV</h2>
+    {CvBody && <CvBody />}
+  </main>
+</Base>
