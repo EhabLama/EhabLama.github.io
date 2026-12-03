@@ -14,6 +14,7 @@ const max = Math.max(1, ...asc.map((y) => y.items.length));
 const ext = (href: string) => href.startsWith('http');
 ---
 <section class="band hero" id="top">
+  <canvas class="ascii" aria-hidden="true"></canvas>
   <div class="wrap">
     <div>
       {d.sample && <p class="sample">Sample content until the real CV is added.</p>}

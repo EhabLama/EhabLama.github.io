@@ -172,20 +172,12 @@ dialog.pal::backdrop { background: rgb(0 0 0 / .45); }
 .site-foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; font: 13px var(--mono); color: var(--dim); }
 @media (max-width: 480px) { .facts { grid-template-columns: minmax(0, 1fr); } }
 
-/* background: character-cell grid, brighter under a soft glow that follows the pointer */
-.bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
-  --cell: 24px;
-  background-image: radial-gradient(circle, color-mix(in srgb, var(--ink) 13%, transparent) 1px, transparent 1.6px);
-  background-size: var(--cell) var(--cell); background-position: center top; }
-.bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 55%, var(--bg)); opacity: .6; }
-.bg-glow { position: absolute; inset: 0;
-  background-image:
-    radial-gradient(circle, color-mix(in srgb, var(--accent) 75%, transparent) 1.2px, transparent 1.8px),
-    radial-gradient(420px circle at var(--mx, 75%) var(--my, 25%), color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%);
-  background-size: var(--cell) var(--cell), 100% 100%; background-position: center top, 0 0;
-  -webkit-mask-image: radial-gradient(260px circle at var(--mx, 75%) var(--my, 25%), #000, transparent 75%);
-  mask-image: radial-gradient(260px circle at var(--mx, 75%) var(--my, 25%), #000, transparent 75%); }
-.top { background: color-mix(in srgb, var(--bg) 82%, transparent); }
+/* background: a slow ASCII-shaded field behind the hero, fading out before the timeline */
+.hero { position: relative; isolation: isolate; }
+.ascii { position: absolute; inset: 0 0 -80px; width: 100%; height: calc(100% + 80px); z-index: -1; pointer-events: none; color: var(--dim); opacity: .45;
+  -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent), linear-gradient(to right, transparent 25%, #000 70%);
+  -webkit-mask-composite: source-in; mask-image: linear-gradient(to bottom, #000 40%, transparent), linear-gradient(to right, transparent 25%, #000 70%); mask-composite: intersect; }
+@media (max-width: 899px) { .ascii { -webkit-mask-image: linear-gradient(to bottom, #000 20%, transparent 70%); mask-image: linear-gradient(to bottom, #000 20%, transparent 70%); } }
 
 /* terminal touches */
 .pre { color: var(--accent); font-weight: 400; margin-right: 2px; }
@@ -198,6 +190,5 @@ dialog.pal::backdrop { background: rgb(0 0 0 / .45); }
 .overview:hover .lights i:nth-child(1) { background: #ff5f57; }
 .overview:hover .lights i:nth-child(2) { background: #febc2e; }
 .overview:hover .lights i:nth-child(3) { background: #28c840; }
-.overview { backdrop-filter: blur(2px); }
 @media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
-@media (max-width: 600px) { .bg { --cell: 20px; } }
+@media (max-width: 899px) { .ascii { opacity: .28; } }
