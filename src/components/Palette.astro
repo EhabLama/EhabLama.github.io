@@ -18,7 +18,7 @@ const items: Item[] = [
 ];
 ---
 <dialog class="pal" id="palette" aria-label="Search">
-  <input id="pal-q" type="search" placeholder="Search projects, roles, skills, years…" autocomplete="off" aria-controls="pal-list" />
+  <div class="pal-in"><span aria-hidden="true">&gt;</span><input id="pal-q" type="search" placeholder="Search projects, roles, skills, years…" autocomplete="off" aria-controls="pal-list" /></div>
   <ul id="pal-list" role="listbox">
     {items.map((it) => (
       <li role="option" data-href={it.href} data-action={it.action} data-search={`${it.label} ${it.group} ${it.keys ?? ''}`.toLowerCase()}>

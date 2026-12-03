@@ -17,7 +17,7 @@ const ext = (href: string) => href.startsWith('http');
   <div class="wrap">
     <div>
       {d.sample && <p class="sample">Sample content until the real CV is added.</p>}
-      <h1>{d.name}</h1>
+      <h1><span class="typed" data-text={d.name}>{d.name}</span><span class="caret" aria-hidden="true"></span></h1>
       <p class="role">{d.role}</p>
       <p class="summary">{d.summary}</p>
       <dl class="facts">
@@ -32,7 +32,7 @@ const ext = (href: string) => href.startsWith('http');
       </div>
     </div>
     <figure class="overview" style={`--n:${asc.length};--max:${max}`} aria-label="Milestones per year">
-      <div class="overview-h"><b>{asc[0]?.year}–{asc[asc.length - 1]?.year}</b><span class="meta">click a year to jump</span></div>
+      <div class="winbar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span>history · {asc[0]?.year}–{asc[asc.length - 1]?.year}</span><span class="meta">click a year</span></div>
       <div class="cols">
         {asc.map((y) => y.items.length ? (
           <a class="col" href={`#y${y.year}`} aria-label={`${y.year}: ${y.items.map((e) => e.data.title).join(', ')}`}>

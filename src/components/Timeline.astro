@@ -14,7 +14,7 @@ const filters = [['all', 'All'], ['work', 'Work'], ['edu', 'Education'], ['proje
 <section class="band" id="timeline">
   <div class="wrap">
     <div class="sec-h">
-      <h2>Timeline</h2>
+      <h2><span class="pre">~/</span>timeline</h2>
       <div class="filters" role="group" aria-label="Filter timeline">
         {filters.map(([k, l]) => <button type="button" data-filter={k} aria-pressed={k === 'all' ? 'true' : 'false'}>{k !== 'all' && <i class={`dot t-${k}`}></i>}{l}</button>)}
       </div>

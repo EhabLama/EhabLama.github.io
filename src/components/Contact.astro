@@ -8,6 +8,7 @@ const email = d.links.find((l) => l.href.startsWith('mailto:'));
 <footer class="band site-foot">
   <div class="wrap">
     <span>© {new Date().getFullYear()} {d.name} · {d.location}</span>
+    <span>last build {new Date().toISOString().slice(0, 10)}</span>
     {email && <a href={email.href}>{email.text}</a>}
   </div>
 </footer>
