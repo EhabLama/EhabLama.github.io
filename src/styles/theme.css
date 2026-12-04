@@ -3,15 +3,17 @@
   color-scheme: light dark;
   --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
   --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --bg: light-dark(#f4f2ec, #0d110f);
-  --panel: light-dark(#ffffff, #131916);
-  --ink: light-dark(#161a17, #dce5dd);
-  --dim: light-dark(#5a625c, #8d9b91);
-  --line: light-dark(#dcd8cc, #242e28);
+  --bg: light-dark(#f4f2ef, #0e0c12);
+  --panel: light-dark(#ffffff, #15121b);
+  --ink: light-dark(#18161b, #e1dde6);
+  --dim: light-dark(#5e5a64, #968fa1);
+  --line: light-dark(#dcd7d9, #28232f);
   --work: light-dark(#156b3b, #6fdc97);
   --edu: light-dark(#1d5c95, #7cb8f0);
   --project: light-dark(#8f5600, #f0b850);
-  --accent: var(--work);
+  /* dark purple: the site's own accent, separate from the timeline category colours */
+  --accent: light-dark(#5b3a9e, #a88bf0);
+  --accent-deep: light-dark(#3d2470, #2a1a4a);
   --radius: 8px;
 }
 :root[data-theme="light"] { color-scheme: light; }
