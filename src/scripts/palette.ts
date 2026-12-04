@@ -35,6 +35,7 @@ export function initPalette() {
       try { localStorage.setItem('theme', r.dataset.theme); } catch {}
       return;
     }
+    if (action) { document.dispatchEvent(new CustomEvent('palette:action', { detail: action })); return; }
     if (!href) return;
     if (!href.startsWith('#')) { location.href = href; return; }
     const id = href.slice(1);

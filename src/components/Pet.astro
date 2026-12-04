@@ -1,0 +1,24 @@
+---
+// Small pixel octopus. Behaviour lives in src/scripts/pet.ts, sprite in pet-sprite.ts.
+---
+<div id="pet" class="pet" hidden>
+  <canvas class="zz" width="12" height="16" aria-hidden="true" hidden></canvas>
+  <canvas class="sprite" aria-hidden="true" title="Click me"></canvas>
+  <button class="pet-hide" type="button" aria-label="Hide the octopus" title="Hide (bring back from search, Ctrl K)">×</button>
+</div>
+<style is:global>
+  .pet { position: fixed; left: 0; top: 0; z-index: 15; width: 50px; height: 50px; color: var(--dim); will-change: transform; }
+  .pet[hidden] { display: none; }
+  .pet canvas { image-rendering: pixelated; display: block; }
+  .pet .sprite { width: 50px; height: 50px; cursor: pointer; }
+  .pet .zz { position: absolute; width: 24px; height: 32px; right: -10px; top: -20px; pointer-events: none; }
+  .pet .zz[hidden] { display: none; }
+  .pet-hide { position: absolute; top: -6px; left: 0; width: 16px; height: 16px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--dim); font: 12px/1 var(--mono); cursor: pointer; opacity: 0; transition: opacity .15s; }
+  .pet:hover .pet-hide, .pet-hide:focus-visible { opacity: 1; }
+  @media (hover: none) { .pet-hide { opacity: .7; } }
+  @media print { .pet { display: none !important; } }
+</style>
+<script>
+  import { initPet } from '../scripts/pet';
+  initPet();
+</script>
