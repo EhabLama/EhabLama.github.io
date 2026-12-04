@@ -12,7 +12,7 @@
  */
 const TARGETS = '.e .kind, .e h4, .e .org, .e .desc p, .e .tags li, .skill-card h3, .skill-card li';
 const BINARY = '.kind, .tags li, .skill-card li';
-const LINE = 0.7;        // fraction of the viewport height where text decodes
+const LINE = 0.8;        // fraction of the viewport height where text decodes
 const ROLL = 80;         // ms each character spins before landing
 const STAGGER = 10;      // ms between neighbouring characters
 const MAX_ROLL = 200;    // a whole word lands within this, so text reads right as it crosses the line
