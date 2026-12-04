@@ -82,7 +82,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .e.past::before { background: var(--k); }
 .e:focus-visible, .e.sel { outline: 2px solid var(--k); outline-offset: 2px; }
 .e .kind { font: 12px var(--mono); color: var(--k); grid-column: 1 / -1; display: flex; gap: 10px; flex-wrap: wrap; }
-.e .kind span { color: var(--dim); }
+.e .kind span:not(.w) { color: var(--dim); }
 .e h4 { margin: 2px 0 0; font-size: 17px; line-height: 1.35; }
 .e .org { font: 13px var(--mono); color: var(--dim); align-self: start; text-align: right; white-space: nowrap; padding-top: 4px; }
 .e .desc { margin-top: 6px; color: var(--dim); font-size: 15px; grid-column: 1 / -1; }
@@ -203,3 +203,11 @@ a:hover { text-decoration-color: var(--accent); }
 .tags li { background: color-mix(in srgb, var(--accent) 9%, transparent); }
 .pal li.on { background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .overview { border-color: color-mix(in srgb, var(--accent) 22%, var(--line)); }
+
+/* machine-code zone (see src/scripts/decode.ts) */
+.decode .w { position: relative; }
+.decode .w.x { color: transparent; }
+.decode .w.x::after { content: attr(data-x); position: absolute; inset: 0 auto 0 0; width: 100%; overflow: hidden; white-space: pre; font-family: var(--mono); font-weight: 400; font-size: .86em; letter-spacing: -.02em; color: var(--dim); display: flex; align-items: center; }
+.decode .kind .w.x::after, .decode .tags .w.x::after { font-size: .92em; }
+.decode .e, .decode .skill-card { transition: filter .5s ease; }
+.decode .e.enc, .decode .skill-card.enc { filter: grayscale(1); }
