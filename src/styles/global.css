@@ -172,8 +172,9 @@ dialog.pal::backdrop { background: rgb(0 0 0 / .45); }
 .site-foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; font: 13px var(--mono); color: var(--dim); }
 @media (max-width: 480px) { .facts { grid-template-columns: minmax(0, 1fr); } }
 
-/* background: harmonograph (see src/scripts/background.ts) */
-.growth { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; color: color-mix(in srgb, var(--accent) 75%, var(--dim)); }
+/* background: page schematic (see src/scripts/background.ts) */
+.growth { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; color: color-mix(in srgb, var(--accent) 45%, var(--dim)); }
+.growth-hot { color: var(--accent); }
 
 /* terminal touches */
 .pre { color: var(--accent); font-weight: 400; margin-right: 2px; }
