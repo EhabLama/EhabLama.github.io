@@ -15,6 +15,7 @@ const items: Item[] = [
   ...cv.data.links.map((l) => ({ label: l.text, group: l.label, href: l.href })),
   ...(cv.data.pdf ? [{ label: 'Download CV (PDF)', group: 'Action', href: cv.data.pdf }] : []),
   { label: 'Switch light / dark theme', group: 'Action', action: 'theme' },
+  { label: 'Show / hide the octopus', group: 'Action', action: 'pet', keys: 'pet octopus' },
 ];
 ---
 <dialog class="pal" id="palette" aria-label="Search">
