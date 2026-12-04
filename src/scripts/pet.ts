@@ -1,16 +1,14 @@
 import { buildSheet, ANIMS, W, H } from './pet-sprite';
 
-// A small pixel octopus that walks along the bottom edge of the window, hops up
-// to sit on the section heading you're reading, and naps when you go idle.
+// A tiny pixel octopus that stays on the bottom edge of the window, out of the
+// way of reading: it wanders, hops when clicked, and naps when you go idle.
 
-const SCALE = 5;
+const SCALE = 2;
 const KEY = 'pet';
 const IDLE_SLEEP_MS = 20000;
-const SETTLE_MS = 300;
-const HEADINGS = '.sec-h h2, .yr > h3';
-const FPS: Record<string, number> = { idle: 3, walk: 8, sleep: 1.5, sit: 1.5, jump: 0, blink: 0 };
+const FPS: Record<string, number> = { idle: 3, walk: 8, sleep: 1.5, jump: 0, blink: 0 };
 
-type Mode = 'idle' | 'walk' | 'sleep' | 'sit' | 'jump' | 'fall';
+type Mode = 'idle' | 'walk' | 'sleep' | 'jump';
 
 export function initPet() {
   const root = document.getElementById('pet');
@@ -28,65 +26,25 @@ export function initPet() {
 
   // Position is the pet's feet: x = left edge, y = feet line, in viewport px.
   let x = innerWidth - PW - 24, y = groundY();
-  let vy = 0;
   let mode: Mode = 'idle';
   let facing = -1;
-  let perch: HTMLElement | null = null;
   let walkTo = x;
   let modeUntil = performance.now() + 2500;
   let lastInput = performance.now();
   let blinkAt = performance.now() + 3000;
-  let jump: { t0: number; dur: number; sx: number; sy: number; target: () => [number, number]; peak: number; then: Mode; el: HTMLElement | null } | null = null;
-  let settleTimer = 0;
+  let jump: { t0: number; dur: number; sx: number; sy: number; target: () => [number, number]; peak: number; then: Mode } | null = null;
   let raf = 0;
   let timer = 0;
   let last = 0;
   let running = false;
 
   function groundY() { return innerHeight - 4; }
-  function minY() {
-    // Keep clear of sticky bars (site header, mobile year index).
-    let m = 0;
-    for (const el of document.querySelectorAll<HTMLElement>('.top, .yindex')) {
-      if (getComputedStyle(el).position !== 'sticky') continue;
-      const r = el.getBoundingClientRect();
-      if (r.top < 200) m = Math.max(m, r.bottom);
-    }
-    return m;
-  }
-
-  /** Where to sit on a heading: on top of its text, near the right end. */
-  function seat(el: HTMLElement): [number, number] {
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    const r = range.getBoundingClientRect();
-    return [r.right - PW * 0.55, r.top + r.height * 0.14 + 3];
-  }
-  function seatVisible(el: HTMLElement) {
-    const [, sy] = seat(el);
-    return sy - PH * 0.8 > minY() && sy < innerHeight - 8;
-  }
-
-  function pickHeading(): HTMLElement | null {
-    const focus = innerHeight * 0.32;
-    let best: HTMLElement | null = null, bestD = Infinity;
-    for (const el of document.querySelectorAll<HTMLElement>(HEADINGS)) {
-      if (!el.offsetParent) continue;
-      const r = el.getBoundingClientRect();
-      if (r.top > innerHeight * 0.75 || !seatVisible(el)) continue;
-      const d = Math.abs(r.top - focus);
-      if (d < bestD) { bestD = d; best = el; }
-    }
-    return best;
-  }
-
-  function hop(target: () => [number, number], then: Mode, el: HTMLElement | null) {
+  function hop(target: () => [number, number], then: Mode) {
     const [tx, ty] = target();
     const dist = Math.hypot(tx - x, ty - y);
-    if (reduce.matches) { x = tx; y = ty; perch = el; setMode(then); return; }
+    if (reduce.matches) { x = tx; y = ty; setMode(then); return; }
     facing = tx >= x ? 1 : -1;
-    jump = { t0: performance.now(), dur: Math.min(1100, 380 + dist * 0.7), sx: x, sy: y, target, peak: 28 + dist * 0.18, then, el };
-    perch = null;
+    jump = { t0: performance.now(), dur: Math.min(1100, 380 + dist * 0.7), sx: x, sy: y, target, peak: 14 + dist * 0.18, then };
     setMode('jump');
   }
 
@@ -98,16 +56,9 @@ export function initPet() {
     wake();
   }
 
-  function goToHeading() {
-    if (mode === 'sleep' || mode === 'jump') return;
-    const h = pickHeading();
-    if (h && h !== perch) hop(() => seat(h), 'sit', h);
-    else if (!h && perch) { perch = null; vy = 0; setMode('fall'); }
-  }
-
   function onInput() {
     lastInput = performance.now();
-    if (mode === 'sleep') hop(() => (perch ? seat(perch) : [x, groundY()]), perch ? 'sit' : 'idle', perch);
+    if (mode === 'sleep') hop(() => [x, groundY()], 'idle');
   }
 
   function frame(name: string, i: number) {
@@ -149,36 +100,18 @@ export function initPet() {
         y = j.sy + (ty - j.sy) * e - j.peak * 4 * t * (1 - t);
         const phase = now - j.t0 < 90 ? 0 : t < 0.45 ? 1 : t < 0.95 ? 2 : 0;
         frame('jump', t > 0.55 && j.sy < ty ? 3 : phase);
-        if (t >= 1) { perch = j.el; jump = null; setMode(j.then, 1500 + Math.random() * 2500); }
-        break;
-      }
-      case 'fall': {
-        vy += 1800 * dt;
-        y += vy * dt;
-        frame('jump', 3);
-        if (y >= groundY()) { y = groundY(); vy = 0; setMode('idle', 1200); }
-        break;
-      }
-      case 'sit': {
-        if (perch) {
-          if (!perch.offsetParent || !seatVisible(perch)) { perch = null; vy = 0; setMode('fall'); break; }
-          [x, y] = seat(perch);
-        }
-        frame(now > blinkAt - 140 && now < blinkAt ? 'blink' : 'sit', still ? 0 : Math.floor(now / 1000 * FPS.sit));
+        if (t >= 1) { jump = null; setMode(j.then, 1500 + Math.random() * 2500); }
         break;
       }
       case 'sleep': {
-        if (perch) {
-          if (!perch.offsetParent || !seatVisible(perch)) { perch = null; y = groundY(); }
-          else [x, y] = seat(perch);
-        } else y = groundY();
+        y = groundY();
         frame('sleep', still ? 0 : Math.floor(now / 1000 * FPS.sleep));
         drawZ(still ? 0 : now);
         break;
       }
       case 'walk': {
         y = groundY();
-        const step = 26 * dt * facing;
+        const step = 14 * dt * facing;
         if (Math.abs(walkTo - x) <= Math.abs(step)) { x = walkTo; setMode('idle', 2000 + Math.random() * 4000); }
         else x += step;
         frame('walk', Math.floor(now / 1000 * FPS.walk));
@@ -202,10 +135,10 @@ export function initPet() {
     sprite.style.transform = facing > 0 ? 'scaleX(-1)' : '';
 
     // Static poses need far fewer frames; moving ones run every frame.
-    const busy = mode === 'jump' || mode === 'fall' || mode === 'walk';
+    const busy = mode === 'jump' || mode === 'walk';
     if (!busy) last = 0;
     if (busy) raf = requestAnimationFrame(tick);
-    else timer = window.setTimeout(() => { timer = 0; raf = requestAnimationFrame(tick); }, still && mode !== 'sit' ? 1000 : 120);
+    else timer = window.setTimeout(() => { timer = 0; raf = requestAnimationFrame(tick); }, still ? 1000 : 120);
   }
   function wake() {
     if (!running) return;
@@ -236,9 +169,8 @@ export function initPet() {
   hideBtn.addEventListener('click', (e) => { e.stopPropagation(); setEnabled(false); });
   sprite.addEventListener('click', () => {
     lastInput = performance.now();
-    if (mode === 'jump' || mode === 'fall') return;
-    const el = perch;
-    hop(() => (el ? seat(el) : [x, groundY()]), el ? 'sit' : 'idle', el);
+    if (mode === 'jump') return;
+    hop(() => [x, groundY()], 'idle');
   });
   document.addEventListener('palette:action', (e) => {
     if ((e as CustomEvent).detail === 'pet') setEnabled(root.hidden !== false);
@@ -246,12 +178,9 @@ export function initPet() {
 
   addEventListener('scroll', () => {
     onInput();
-    clearTimeout(settleTimer);
-    settleTimer = window.setTimeout(goToHeading, SETTLE_MS);
-    if (perch) wake();
   }, { passive: true });
   for (const ev of ['pointermove', 'pointerdown', 'keydown', 'touchstart']) addEventListener(ev, onInput, { passive: true });
-  addEventListener('resize', () => { if (!perch && mode !== 'jump') y = groundY(); wake(); });
+  addEventListener('resize', () => { if (mode !== 'jump') y = groundY(); wake(); });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { cancelAnimationFrame(raf); raf = 0; clearTimeout(timer); timer = 0; }
     else wake();
