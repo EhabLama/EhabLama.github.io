@@ -13,8 +13,9 @@
 const TARGETS = '.e .kind, .e h4, .e .org, .e .desc p, .e .tags li, .skill-card h3, .skill-card li';
 const BINARY = '.kind, .tags li, .skill-card li';
 const LINE = 0.7;        // fraction of the viewport height where text decodes
-const ROLL = 170;        // ms each character spins before landing
-const STAGGER = 22;      // ms between neighbouring characters
+const ROLL = 80;         // ms each character spins before landing
+const STAGGER = 10;      // ms between neighbouring characters
+const MAX_ROLL = 200;    // a whole word lands within this, so text reads right as it crosses the line
 const HEX = '0123456789ABCDEF';
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789#$%&*+<>/';
 
@@ -84,7 +85,7 @@ export function initDecode() {
       const elapsed = t - w.anim;
       let out = '', done = true;
       for (let i = 0; i < n; i++) {
-        if (elapsed > ROLL + i * STAGGER) out += target[i] ?? '';
+        if (elapsed > Math.min(MAX_ROLL, ROLL + i * STAGGER)) out += target[i] ?? '';
         else { done = false; out += w.enc ? HEX[(Math.random() * 16) | 0] : GLYPHS[(Math.random() * GLYPHS.length) | 0]; }
       }
       if (done) {
