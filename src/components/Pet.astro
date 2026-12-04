@@ -7,10 +7,10 @@
   <button class="pet-hide" type="button" aria-label="Hide the octopus" title="Hide (bring back from search, Ctrl K)">×</button>
 </div>
 <style is:global>
-  .pet { position: fixed; left: 0; top: 0; z-index: 15; width: 44px; height: 40px; color: var(--dim); will-change: transform; }
+  .pet { position: fixed; left: 0; top: 0; z-index: 15; width: 48px; height: 42px; color: var(--dim); will-change: transform; }
   .pet[hidden] { display: none; }
   .pet canvas { image-rendering: pixelated; display: block; }
-  .pet .sprite { width: 44px; height: 40px; cursor: pointer; }
+  .pet .sprite { width: 48px; height: 42px; cursor: pointer; }
   .pet .zz { position: absolute; width: 24px; height: 32px; right: -10px; top: -20px; pointer-events: none; }
   .pet .zz[hidden] { display: none; }
   .pet-hide { position: absolute; top: -6px; left: 0; width: 16px; height: 16px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--dim); font: 12px/1 var(--mono); cursor: pointer; opacity: 0; transition: opacity .15s; }

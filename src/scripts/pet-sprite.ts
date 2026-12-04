@@ -2,36 +2,31 @@
 // procedural tentacles; the outline is computed automatically around the fill.
 
 export const COLORS: Record<string, string> = {
-  o: '#26103d', // outline
-  b: '#9257d8', // body
-  h: '#c9a2f7', // highlight
-  d: '#6b37ad', // shade
-  c: '#ee8fd0', // cheek
-  w: '#ffffff', // eye glint
-  e: '#1b0b2b', // eye
+  b: '#9b5de5', // body
+  d: '#5e2f9e', // band and arm segments
+  e: '#1b0b2b', // eyes
 };
 
+// Blocky, flat-colour body in the style of classic sprite sheets: square
+// eyes, a darker band where the mantle meets the arms, segmented arms.
 const HEAD = [
-  '.....bbbbbb.....',
-  '...bbhhbbbbbb...',
-  '..bhhbbbbbbbbb..',
-  '..bhbbbbbbbbbb..',
-  '.bbbbbbbbbbbbbb.',
-  '.bbbwebbbbwebbb.',
-  '.bbbeebbbbeebbb.',
-  '.bcbbbbbbbbbbcb.',
-  '.dbbbbbbbbbbbbd.',
-  '..dbbbbbbbbbbd..',
+  '..bbbbbbbb..',
+  '.bbbbbbbbbb.',
+  'bbbbbbbbbbbb',
+  'bbeebbbbeebb',
+  'bbeebbbbeebb',
+  'bbbbbbbbbbbb',
+  'dddddddddddd',
 ];
-const SKIRT = '..bbbbbbbbbbbb..';
-const LEG_X = [2, 5, 9, 12];
+const EYE_ROW = 3;
+const LEG_X = [0, 3, 7, 10];
 const CURL = [-1, -1, 1, 1];
 
 type Leg = [len: number, sway: number];
 interface Spec { top: number; head?: 'n' | 'sq' | 'st'; closed?: boolean; legs: Leg[] }
 
-const INNER_W = 20, INNER_H = 18, XOFF = 2;
-export const W = INNER_W + 2, H = INNER_H + 2;
+const INNER_W = 16, INNER_H = 14, XOFF = 2;
+export const W = INNER_W, H = INNER_H;
 
 const all = (len: number, sway = 0): Leg[] => [[len, sway], [len, sway], [len, sway], [len, sway]];
 const splay = (len: number, a: number, b: number): Leg[] => [[len, -a], [len, -b], [len, b], [len, a]];
@@ -68,38 +63,27 @@ export const ANIMS: Record<string, Spec[]> = {
 
 function build(spec: Spec): string[][] {
   const g: string[][] = Array.from({ length: H }, () => Array(W).fill('.'));
-  const set = (x: number, y: number, c = 'b') => {
+  const set = (x: number, y: number, c: string) => {
     x += XOFF;
-    if (x >= 0 && x < INNER_W && y >= 0 && y < INNER_H) g[y + 1][x + 1] = c;
+    if (x >= 0 && x < INNER_W && y >= 0 && y < INNER_H) g[y][x] = c;
   };
   const head = HEAD.slice();
-  if (spec.head === 'sq') head.splice(3, 1);
-  if (spec.head === 'st') head.splice(4, 0, HEAD[4]);
-  if (spec.closed) {
-    // Closed eyes: drop the glint row, keep a single dark line.
-    const glint = HEAD.findIndex((r) => r.includes('w'));
-    const idx = spec.head === 'sq' ? glint - 1 : spec.head === 'st' ? glint + 1 : glint;
-    head[idx] = head[idx].replace(/[we]/g, 'b');
-  }
+  let eye = EYE_ROW;
+  if (spec.head === 'sq') { head.splice(1, 1); eye--; }
+  if (spec.head === 'st') { head.splice(2, 0, HEAD[2]); eye++; }
+  if (spec.closed) head[eye] = head[eye].replace(/e/g, 'b');
   head.forEach((row, y) => [...row].forEach((c, x) => c !== '.' && set(x, spec.top + y, c)));
-  const skirtY = spec.top + head.length;
-  [...SKIRT].forEach((c, x) => c !== '.' && set(x, skirtY, 'd'));
+  const legY = spec.top + head.length;
   spec.legs.forEach(([len, sway], i) => {
     for (let r = 0; r < len; r++) {
       const v = (sway * (r + 1)) / len;
       const x = LEG_X[i] + Math.sign(v) * Math.round(Math.abs(v));
-      const y = skirtY + 1 + r;
-      if (r < len - 1) { set(x, y, 'd'); set(x + 1, y, 'b'); }
-      else { set(CURL[i] < 0 ? x : x + 1, y, 'd'); set(CURL[i] < 0 ? x - 1 : x + 2, y, 'd'); }
+      const c = r % 2 ? 'd' : 'b';
+      if (r < len - 1) { set(x, legY + r, c); set(x + 1, legY + r, c); }
+      else { set(CURL[i] < 0 ? x : x + 1, legY + r, c); set(CURL[i] < 0 ? x - 1 : x + 2, legY + r, c); }
     }
   });
-  // Auto outline: any empty cell touching fill (4-neighbourhood).
-  const out = g.map((r) => r.slice());
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    if (g[y][x] !== '.') continue;
-    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => g[y + dy]?.[x + dx] && g[y + dy][x + dx] !== '.')) out[y][x] = 'o';
-  }
-  return out;
+  return g;
 }
 
 /** Draws every animation into one sheet: one row per animation. */

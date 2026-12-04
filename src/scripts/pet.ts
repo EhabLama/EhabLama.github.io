@@ -3,7 +3,7 @@ import { buildSheet, ANIMS, W, H } from './pet-sprite';
 // A small pixel octopus that walks along the bottom edge of the window, hops up
 // to sit on the section heading you're reading, and naps when you go idle.
 
-const SCALE = 2;
+const SCALE = 3;
 const KEY = 'pet';
 const IDLE_SLEEP_MS = 20000;
 const SETTLE_MS = 300;
@@ -60,7 +60,7 @@ export function initPet() {
     const range = document.createRange();
     range.selectNodeContents(el);
     const r = range.getBoundingClientRect();
-    return [r.right - PW * 0.55, r.top + r.height * 0.14 + 2 * SCALE];
+    return [r.right - PW * 0.55, r.top + r.height * 0.14 + 3];
   }
   function seatVisible(el: HTMLElement) {
     const [, sy] = seat(el);
