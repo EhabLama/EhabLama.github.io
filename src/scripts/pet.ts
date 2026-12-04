@@ -3,7 +3,7 @@ import { buildSheet, ANIMS, W, H } from './pet-sprite';
 // A small pixel octopus that walks along the bottom edge of the window, hops up
 // to sit on the section heading you're reading, and naps when you go idle.
 
-const SCALE = 3;
+const SCALE = 5;
 const KEY = 'pet';
 const IDLE_SLEEP_MS = 20000;
 const SETTLE_MS = 300;

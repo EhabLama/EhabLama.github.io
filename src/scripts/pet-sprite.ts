@@ -10,55 +10,53 @@ export const COLORS: Record<string, string> = {
 // Blocky, flat-colour body in the style of classic sprite sheets: square
 // eyes, a darker band where the mantle meets the arms, segmented arms.
 const HEAD = [
-  '..bbbbbbbb..',
-  '.bbbbbbbbbb.',
-  'bbbbbbbbbbbb',
-  'bbeebbbbeebb',
-  'bbeebbbbeebb',
-  'bbbbbbbbbbbb',
-  'dddddddddddd',
+  '.bbbbbb.',
+  'bbbbbbbb',
+  'bebbbbeb',
+  'bbbbbbbb',
+  'dddddddd',
 ];
-const EYE_ROW = 3;
-const LEG_X = [0, 3, 7, 10];
-const CURL = [-1, -1, 1, 1];
+const EYE_ROW = 2;
+const LEG_X = [0, 2, 5, 7];
 
 type Leg = [len: number, sway: number];
 interface Spec { top: number; head?: 'n' | 'sq' | 'st'; closed?: boolean; legs: Leg[] }
 
-const INNER_W = 16, INNER_H = 14, XOFF = 2;
+const INNER_W = 10, INNER_H = 10, XOFF = 1;
 export const W = INNER_W, H = INNER_H;
 
 const all = (len: number, sway = 0): Leg[] => [[len, sway], [len, sway], [len, sway], [len, sway]];
 const splay = (len: number, a: number, b: number): Leg[] => [[len, -a], [len, -b], [len, b], [len, a]];
+const step = (a: number, b: number): Leg[] => [[a, -1], [b, 0], [a, -1], [b, 0]];
 
 export const ANIMS: Record<string, Spec[]> = {
   idle: [
-    { top: 4, legs: all(3) },
-    { top: 4, legs: all(3) },
-    { top: 5, legs: splay(2, 1, 0) },
-    { top: 5, legs: splay(2, 1, 0) },
+    { top: 3, legs: all(2) },
+    { top: 3, legs: all(2) },
+    { top: 4, legs: all(1) },
+    { top: 4, legs: all(1) },
   ],
   walk: [
-    { top: 4, legs: [[3, -1], [2, 1], [3, -1], [2, 1]] },
-    { top: 5, legs: all(2) },
-    { top: 4, legs: [[2, 1], [3, -1], [2, 1], [3, -1]] },
-    { top: 5, legs: all(2) },
+    { top: 3, legs: step(2, 1) },
+    { top: 4, legs: all(1) },
+    { top: 3, legs: step(1, 2) },
+    { top: 4, legs: all(1) },
   ],
   sleep: [
-    { top: 6, head: 'sq', closed: true, legs: splay(2, 2, 1) },
-    { top: 7, head: 'sq', closed: true, legs: splay(1, 2, 1) },
+    { top: 5, head: 'sq', closed: true, legs: splay(1, 1, 0) },
+    { top: 6, head: 'sq', closed: true, legs: all(0) },
   ],
   jump: [
-    { top: 6, head: 'sq', legs: splay(2, 2, 1) },
-    { top: 2, head: 'st', legs: splay(4, -1, 0) },
-    { top: 3, legs: splay(3, 1, 0) },
-    { top: 3, legs: splay(4, 2, 1) },
+    { top: 5, head: 'sq', legs: splay(1, 1, 0) },
+    { top: 1, head: 'st', legs: all(2) },
+    { top: 2, legs: all(2) },
+    { top: 1, legs: splay(2, 1, 0) },
   ],
   sit: [
-    { top: 5, legs: splay(2, 2, 1) },
-    { top: 5, legs: splay(2, 2, 0) },
+    { top: 3, legs: splay(2, 1, 0) },
+    { top: 3, legs: all(2) },
   ],
-  blink: [{ top: 4, closed: true, legs: all(3) }],
+  blink: [{ top: 3, closed: true, legs: all(2) }],
 };
 
 function build(spec: Spec): string[][] {
@@ -70,18 +68,12 @@ function build(spec: Spec): string[][] {
   const head = HEAD.slice();
   let eye = EYE_ROW;
   if (spec.head === 'sq') { head.splice(1, 1); eye--; }
-  if (spec.head === 'st') { head.splice(2, 0, HEAD[2]); eye++; }
-  if (spec.closed) head[eye] = head[eye].replace(/e/g, 'b');
+  if (spec.head === 'st') { head.splice(1, 0, HEAD[1]); eye++; }
+  if (spec.closed) head[eye] = 'ddbbbbdd';
   head.forEach((row, y) => [...row].forEach((c, x) => c !== '.' && set(x, spec.top + y, c)));
   const legY = spec.top + head.length;
   spec.legs.forEach(([len, sway], i) => {
-    for (let r = 0; r < len; r++) {
-      const v = (sway * (r + 1)) / len;
-      const x = LEG_X[i] + Math.sign(v) * Math.round(Math.abs(v));
-      const c = r % 2 ? 'd' : 'b';
-      if (r < len - 1) { set(x, legY + r, c); set(x + 1, legY + r, c); }
-      else { set(CURL[i] < 0 ? x : x + 1, legY + r, c); set(CURL[i] < 0 ? x - 1 : x + 2, legY + r, c); }
-    }
+    for (let r = 0; r < len; r++) set(LEG_X[i] + (r === len - 1 ? sway : 0), legY + r, r % 2 ? 'd' : 'b');
   });
   return g;
 }
