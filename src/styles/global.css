@@ -222,11 +222,22 @@ svg.feed { position: absolute; left: 0; top: 0; z-index: -1; pointer-events: non
 .skill-card.fed { border-color: color-mix(in srgb, var(--k) 45%, var(--line)); }
 .skill-card.fed h3 { color: var(--k); }
 .skill-card.fed .tags li { background: color-mix(in srgb, var(--k) 12%, transparent); transition: background-color .5s; }
-.feed .clock { stroke: var(--accent); stroke-width: 1.5; opacity: .35; transition: opacity .6s ease, stroke-width .6s; }
-.feed .clock.on { opacity: .9; transition-duration: .08s; }
-.feed .clock-glow { stroke: var(--accent); stroke-width: 6; opacity: 0; filter: blur(3px); transition: opacity .6s ease; }
-.feed .clock-glow.on { opacity: .35; transition-duration: .08s; }
 .feed .tap { stroke-width: 2; opacity: .55; }
 .feed .tap.t-work { stroke: var(--work); } .feed .tap.t-project { stroke: var(--project); }
-.feed .node { fill: var(--bg); stroke: var(--accent); stroke-width: 1.5; }
-@media (prefers-reduced-motion: reduce) { .feed .f-fill { transition: none; } }
+.feed .p-base { stroke: color-mix(in srgb, var(--accent) 35%, var(--line)); stroke-width: 1; }
+.feed .p-flow { stroke: var(--accent); stroke-width: 1.6; stroke-dasharray: 3 13; opacity: 0; transition: opacity .5s; }
+.feed.on .p-flow { opacity: .9; transition-duration: .1s; animation: p-flow .45s linear infinite; }
+@keyframes p-flow { from { stroke-dashoffset: 32; } to { stroke-dashoffset: 0; } }
+.feed .p-via { fill: var(--bg); stroke: color-mix(in srgb, var(--accent) 50%, var(--line)); stroke-width: 1; }
+.feed .pkg { fill: var(--panel); stroke: var(--accent); stroke-width: 1.5; transition: filter .5s; }
+.feed.on .pkg { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 60%, transparent)); transition-duration: .1s; }
+.feed .pin { fill: color-mix(in srgb, var(--accent) 45%, var(--line)); transition: fill .4s; }
+.feed.on .pin { fill: var(--accent); }
+.feed .pin.out { fill: var(--k); }
+.feed .mark { fill: var(--accent); opacity: .7; }
+.feed .bond { stroke: color-mix(in srgb, var(--accent) 40%, transparent); stroke-width: .75; }
+.feed .die { fill: color-mix(in srgb, var(--accent) 10%, var(--panel)); stroke: color-mix(in srgb, var(--accent) 60%, var(--line)); stroke-width: 1; }
+.feed .cell { fill: color-mix(in srgb, var(--accent) 22%, var(--panel)); }
+.feed.on .cell { animation: cell .72s steps(1) infinite; }
+@keyframes cell { 0% { fill: var(--accent); } 35% { fill: color-mix(in srgb, var(--accent) 22%, var(--panel)); } }
+@media (prefers-reduced-motion: reduce) { .feed .f-fill { transition: none; } .feed.on .p-flow, .feed.on .cell { animation: none; } }
