@@ -5,7 +5,8 @@
  * side pins from both edges of the page, drawn in the same faint style as the background
  * schematic. While you scroll, power streams in along them, the chip's die lights up, and
  * it sends signals out of its bottom pins into the timeline's two colour lines. Those lines
- * fill as you read the timeline, carry on past its end along a bus above the skills grid,
+ * fill as you read the timeline, carry on past its end along a bus above the skills grid
+ * (and on down the left side to a second bus above the Off the clock cards),
  * and branch into each skill card, which takes on its line's colour once the fill reaches it.
  */
 const MID = 0.4;   // same reading line the timeline lanes fill against
@@ -46,6 +47,8 @@ export function initFeed() {
   const lanes = [graph?.querySelector<HTMLElement>('.lane.a'), graph?.querySelector<HTMLElement>('.lane.b')];
   const grid = document.querySelector<HTMLElement>('.skills-grid');
   const cards = Array.from(document.querySelectorAll<HTMLElement>('.skill-card'));
+  const hobbyGrid = document.querySelector<HTMLElement>('.hobbies');
+  const hobbies = Array.from(document.querySelectorAll<HTMLElement>('.hobby'));
   if (!graph || !hero || !head || !grid || !cards.length || lanes.some((l) => !l)) return;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -149,16 +152,17 @@ export function initFeed() {
     const fillG = document.createElementNS(NS, 'g');
     svg.append(baseG, fillG);
 
-    cards.forEach((card, i) => {
-      const lane = i % 2;
-      const { x } = L[lane];
+    // Each card gets its own route: down its lane to the skills bus, then into the card.
+    // Off the clock cards carry on from the skills bus, down the left side of the skills
+    // grid to a second bus above their own grid.
+    const feedCard = (card: HTMLElement, lane: number, gTop: number, b: number[], lead: Pt[]) => {
       const r = card.getBoundingClientRect();
       const left = r.left + sx, top = r.top + sy;
       // First-row cards are fed from above; later rows through the gap on their left.
-      const tailPts: Pt[] = top - gridTop < 6
-        ? [[left + r.width / 2, bus[lane]], [left + r.width / 2, top]]
-        : [[left - 7, bus[lane]], [left - 7, top + 24], [left, top + 24]];
-      const cont: Pt[] = [[x, startY], [x, bus[lane]], ...tailPts];
+      const tailPts: Pt[] = top - gTop < 6
+        ? [[left + r.width / 2, b[lane]], [left + r.width / 2, top]]
+        : [[left - 7, b[lane]], [left - 7, top + 24], [left, top + 24]];
+      const cont: Pt[] = [...lead, ...tailPts];
       const d = 'M ' + cont.map((q) => q.join(' ')).join(' L ');
       const mk = (cls: string, parent: Element) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('class', cls); parent.appendChild(p); return p; };
       mk('f-base', baseG);
@@ -168,10 +172,23 @@ export function initFeed() {
       card.classList.toggle('t-work', !lane);
       card.classList.toggle('t-project', !!lane);
       const color = lane ? 'var(--project)' : 'var(--work)';
-      const route: Route = { card, full: [[x, coreY], ...cont], fill, trunk: startY - coreY, len, color };
+      const route: Route = { card, full: [[L[lane].x, coreY], ...cont], fill, trunk: startY - coreY, len, color };
       routes.push(route);
       wires.push({ kind: 'out', route, color, pts: route.full });
+    };
+    cards.forEach((card, i) => {
+      const lane = i % 2, x = L[lane].x;
+      feedCard(card, lane, gridTop, bus, [[x, startY], [x, bus[lane]]]);
     });
+    if (hobbyGrid && hobbies.length) {
+      const hTop = hobbyGrid.getBoundingClientRect().top + sy;
+      const hBus = [hTop - 11, hTop - 19];
+      const gx = [0, 1].map((lane) => Math.max(3 + lane * 5, g.left + sx - 15 - lane * 7));
+      hobbies.forEach((card, i) => {
+        const lane = i % 2, x = L[lane].x;
+        feedCard(card, lane, hTop, hBus, [[x, startY], [x, bus[lane]], [gx[lane], bus[lane]], [gx[lane], hBus[lane]]]);
+      });
+    }
     svg.appendChild(dotsG);
     // Fill fast enough that every card is fed before the bottom of the page.
     const maxLine = docH - innerHeight + innerHeight * MID;

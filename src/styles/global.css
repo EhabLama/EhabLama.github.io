@@ -290,3 +290,8 @@ html.wire-hover, html.wire-hover body { cursor: pointer; }
 /* timeline.ts compensates scroll itself when blocks above the screen open */
 html { overflow-anchor: none; }
 .e.now .fold { transition: none !important; }
+/* Off the clock cards are fed by the chip's lines too (see src/scripts/feed.ts) */
+.hobby { transition: border-color .5s; }
+.hobby h3 { transition: color .5s; }
+.hobby.fed { border-color: color-mix(in srgb, var(--k) 45%, var(--line)); }
+.hobby.fed h3 { color: var(--k); }
