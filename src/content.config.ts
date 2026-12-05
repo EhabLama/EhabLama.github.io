@@ -30,6 +30,8 @@ const cv = defineCollection({
     sample: z.boolean().default(false),
     pdf: z.string().optional(),      // e.g. /cv.pdf (put the file in public/)
     skills: z.array(z.object({ label: z.string(), items: z.array(z.string()) })),
+    hobbies: z.array(z.object({ label: z.string(), text: z.string(), scene: z.enum(['guitar', 'surf', 'games']) })).default([]),
+    timezone: z.string().default('Asia/Makassar'), // IANA zone for the live clock in the hero
     links: z.array(z.object({ label: z.string(), text: z.string(), href: z.string() })),
   }),
 });

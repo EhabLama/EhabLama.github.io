@@ -1,17 +1,12 @@
 ---
 import type { CollectionEntry } from 'astro:content';
-interface Props { cv: CollectionEntry<'cv'>; byYear: { year: number; items: CollectionEntry<'timeline'>[] }[] }
-const { cv, byYear } = Astro.props;
+interface Props { cv: CollectionEntry<'cv'>; current?: CollectionEntry<'timeline'> }
+const { cv, current } = Astro.props;
 const d = cv.data;
-const span = byYear.length ? byYear[0].year - byYear[byYear.length - 1].year + 1 : 0;
-const first = byYear.length ? byYear[byYear.length - 1].year : 0;
-// Every year in range, including empty ones, so gaps are visible.
-const asc = Array.from({ length: span }, (_, i) => {
-  const year = first + i;
-  return { year, items: byYear.find((y) => y.year === year)?.items ?? [] };
-});
-const max = Math.max(1, ...asc.map((y) => y.items.length));
 const ext = (href: string) => href.startsWith('http');
+// First sentence of the current role's description, for the "now" card.
+const blurb = current?.body?.trim().split(/(?<=\.)\s/)[0];
+const since = current?.data.period?.split(/\s*[–-]\s*/)[0];
 ---
 <section class="band hero" id="top">
   <div class="wrap">
@@ -31,17 +26,30 @@ const ext = (href: string) => href.startsWith('http');
         <a class="btn" href="#timeline">See the timeline</a>
       </div>
     </div>
-    <figure class="overview" style={`--n:${asc.length};--max:${max}`} aria-label="Milestones per year">
-      <div class="winbar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span>history · {asc[0]?.year}–{asc[asc.length - 1]?.year}</span><span class="meta">click a year</span></div>
-      <div class="cols">
-        {asc.map((y) => y.items.length ? (
-          <a class="col" href={`#y${y.year}`} aria-label={`${y.year}: ${y.items.map((e) => e.data.title).join(', ')}`}>
-            {[...y.items].sort((a, b) => a.data.type.localeCompare(b.data.type)).map((e) => <i class={`t-${e.data.type}`} title={`${e.data.title}${e.data.org ? ' · ' + e.data.org : ''}`}></i>)}
-          </a>
-        ) : <span class="col empty" aria-hidden="true"></span>)}
+    <aside class="overview now" data-tz={d.timezone} aria-label="What I'm doing now">
+      <div class="winbar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span>now</span><span class="meta">{d.location.split(',')[0]} · <span data-now="offset">UTC+8</span></span></div>
+      <div class="now-clock">
+        <time class="now-time" data-now="time">--:--</time>
+        <div class="now-side">
+          <span class="now-date" data-now="date"></span>
+          <a class="now-status" data-now="status" data-state="off"><i class="now-dot" aria-hidden="true"></i><span data-now="label">Local time in {d.location.split(',')[0]}</span></a>
+        </div>
       </div>
-      <div class="col-labels">{asc.map((y) => <span>'{String(y.year).slice(2)}</span>)}</div>
-      <div class="legend"><span><i class="dot t-work"></i>Work</span><span><i class="dot t-edu"></i>Education</span><span><i class="dot t-project"></i>Side project</span></div>
-    </figure>
+      <div class="now-day" aria-hidden="true"><span class="now-work"></span><i class="now-mark" data-now="mark"></i></div>
+      <div class="now-scale" aria-hidden="true"><span>00</span><span>09</span><span>18</span><span>24</span></div>
+      <p class="now-you meta" data-now="you" hidden></p>
+      {current && (
+        <a class="now-role" href={`#e-${current.id}`}>
+          <span class="meta">Currently{since ? ` · since ${since}` : ''}</span>
+          <strong>{current.data.title}</strong>
+          <span class="now-org">{current.data.org}</span>
+          {blurb && <span class="now-blurb">{blurb}</span>}
+        </a>
+      )}
+    </aside>
   </div>
 </section>
+<script>
+  import { initNow } from '../scripts/now';
+  initNow();
+</script>

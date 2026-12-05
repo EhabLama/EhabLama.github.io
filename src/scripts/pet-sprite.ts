@@ -20,15 +20,15 @@ const HEAD = [
 const EYE_ROW = 3;
 const LEG_X = [0, 2, 5, 7];
 
-type Leg = [len: number, sway: number];
-interface Spec { top: number; head?: 'n' | 'sq' | 'st'; closed?: boolean; legs: Leg[] }
+export type Leg = [len: number, sway: number];
+export interface Spec { top: number; head?: 'n' | 'sq' | 'st'; closed?: boolean; legs: Leg[] }
 
 const INNER_W = 10, INNER_H = 10, XOFF = 1;
 export const W = INNER_W, H = INNER_H;
 
-const all = (len: number, sway = 0): Leg[] => [[len, sway], [len, sway], [len, sway], [len, sway]];
-const splay = (len: number, a: number, b: number): Leg[] => [[len, -a], [len, -b], [len, b], [len, a]];
-const step = (a: number, b: number): Leg[] => [[a, -1], [b, 0], [a, -1], [b, 0]];
+export const all = (len: number, sway = 0): Leg[] => [[len, sway], [len, sway], [len, sway], [len, sway]];
+export const splay = (len: number, a: number, b: number): Leg[] => [[len, -a], [len, -b], [len, b], [len, a]];
+export const step = (a: number, b: number): Leg[] => [[a, -1], [b, 0], [a, -1], [b, 0]];
 
 export const ANIMS: Record<string, Spec[]> = {
   idle: [
@@ -60,7 +60,7 @@ export const ANIMS: Record<string, Spec[]> = {
   blink: [{ top: 2, closed: true, legs: all(2) }],
 };
 
-function build(spec: Spec): string[][] {
+export function build(spec: Spec): string[][] {
   const g: string[][] = Array.from({ length: H }, () => Array(W).fill('.'));
   const set = (x: number, y: number, c: string) => {
     x += XOFF;

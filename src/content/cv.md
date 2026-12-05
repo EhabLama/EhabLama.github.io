@@ -12,6 +12,10 @@ skills:
   - { label: Frontend, items: [React, Vue.js, PWA, Capacitor] }
   - { label: Cloud & infra, items: [Azure, AWS, Kubernetes, Redis, SharePoint Online, Entra ID] }
   - { label: AI tooling, items: [Claude Code, OpenCode, Multi-agent orchestration, MCP] }
+hobbies:
+  - { label: Guitar, scene: guitar, text: "The guitar is never far from the desk, and most evenings end with it." }
+  - { label: Surfing, scene: surf, text: "Living in Bali means checking the swell before checking the inbox." }
+  - { label: Video games, scene: games, text: "The kind that quietly eat a whole weekend if I let them." }
 links:
   - { label: Email, text: EhabAlama@outlook.com, href: "mailto:EhabAlama@outlook.com" }
   - { label: Phone, text: +62 851 9029 4818, href: "tel:+6285190294818" }

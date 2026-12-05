@@ -7,6 +7,7 @@ type Item = { label: string; group: string; href?: string; action?: string; k?: 
 const items: Item[] = [
   { label: 'Timeline', group: 'Section', href: '#timeline' },
   { label: 'Skills', group: 'Section', href: '#skills' },
+  ...(cv.data.hobbies.length ? [{ label: 'Off the clock', group: 'Section', href: '#off-the-clock', keys: cv.data.hobbies.map((h) => h.label).join(' ') }] : []),
   ...cv.data.skills.flatMap((g) => g.items.map((i) => ({ label: i, group: `Skill · ${g.label}`, href: '#skills' }))),
   ...entries.map((e) => ({
     label: e.data.title, group: `${e.data.label ?? TYPE_LABEL[e.data.type]} · ${e.data.year}`, href: `#e-${e.id}`, k: e.data.type,

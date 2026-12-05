@@ -1,0 +1,26 @@
+---
+// Hobbies, each with a small pixel scene of the site's octopus (src/scripts/hobby-sprites.ts).
+import type { CollectionEntry } from 'astro:content';
+interface Props { cv: CollectionEntry<'cv'> }
+const { cv } = Astro.props;
+const hobbies = cv.data.hobbies;
+---
+{hobbies.length > 0 && (
+  <section class="band" id="off-the-clock">
+    <div class="wrap">
+      <div class="sec-h"><h2><span class="pre">~/</span>off the clock</h2></div>
+      <ul class="hobbies">
+        {hobbies.map((h) => (
+          <li class="hobby">
+            <canvas class="scene" data-scene={h.scene} aria-hidden="true"></canvas>
+            <div><h3>{h.label}</h3><p>{h.text}</p></div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+)}
+<script>
+  import { initHobbies } from '../scripts/hobby-sprites';
+  initHobbies();
+</script>

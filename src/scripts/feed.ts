@@ -234,7 +234,7 @@ export function initFeed() {
   };
 
   // Clicks: the chip sends a burst; a wire sends one signal along itself.
-  const SKIP = 'a, button, input, textarea, select, label, dialog, .e, .card, .overview, .filters, .yindex, .facts, [class*="pet"]';
+  const SKIP = 'a, button, input, textarea, select, label, dialog, .e, .card, .overview, .hobby, .filters, .yindex, .facts, [class*="pet"]';
   const hit = (ev: MouseEvent) => {
     if ((ev.target as Element | null)?.closest?.(SKIP)) return null;
     const q: Pt = [ev.pageX, ev.pageY];

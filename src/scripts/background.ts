@@ -22,7 +22,7 @@ const SELECTORS = [
   'main > section > .wrap', '.site-foot .wrap',
   '.hero .wrap > div', '.hero h1', '.hero .role', '.hero .summary', '.facts', '.facts > div', '.actions', '.btn', '.overview',
   '.sec-h', '.sec-h h2', '.filters', '.tl', '.yindex', '.graph', '.yr', '.yr > h3', '.e',
-  '.skills-grid', '.card',
+  '.skills-grid', '.card', '.now-role', '.hobbies', '.hobby',
 ].join(',');
 const GAP = 12;        // bus sits this far left of its component
 const DECAY = 700;     // ms for energy to fall by e

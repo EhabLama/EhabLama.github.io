@@ -4,6 +4,7 @@ import Header from '../components/Header.astro';
 import Hero from '../components/Hero.astro';
 import Timeline from '../components/Timeline.astro';
 import Skills from '../components/Skills.astro';
+import OffTheClock from '../components/OffTheClock.astro';
 import Contact from '../components/Contact.astro';
 import Palette from '../components/Palette.astro';
 import Pet from '../components/Pet.astro';
@@ -13,9 +14,10 @@ const { cv, entries, byYear } = await loadSite();
 <Base title={`${cv.data.name} · ${cv.data.role}`} description={cv.data.summary}>
   <Header name={cv.data.name} />
   <main>
-    <Hero cv={cv} byYear={byYear} />
+    <Hero cv={cv} current={entries.find((e) => e.data.type === 'work' && /present/i.test(e.data.period ?? ''))} />
     <Timeline byYear={byYear} />
     <Skills cv={cv} />
+    <OffTheClock cv={cv} />
   </main>
   <Contact cv={cv} />
   <Palette cv={cv} entries={entries} />
