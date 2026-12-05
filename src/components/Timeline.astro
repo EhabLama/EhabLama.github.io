@@ -27,6 +27,7 @@ const filters = [['all', 'All'], ['work', 'Work'], ['edu', 'Education'], ['proje
         <div class="bar"><i></i></div>
       </nav>
       <div class="graph" id="graph">
+        <div class="core" aria-hidden="true"><i></i></div>
         <div class="lane a"></div><div class="lane b"></div>
         {groups.map((g) => (
           <div class="yr" id={`y${g.year}`} data-year={g.year}>
