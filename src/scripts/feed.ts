@@ -1,13 +1,16 @@
 /**
  * Signal source and skills feed.
  *
- * A small core sits where the timeline's two colour lines begin. The lines already fill
- * with colour as you read down the timeline; here they carry on past its end, run along a
- * bus above the skills grid and branch into each skill card. A card takes on its line's
- * colour once the fill reaches it. While you scroll, the core pulses and sends signals
- * down the lines to wherever the colour has reached.
+ * The source is a clock: a square-wave line across the gap between the hero and the
+ * timeline. Scrolling advances its phase (it ticks with you) and lights it up; two taps
+ * drop from it into the timeline's colour lines. Those lines already fill as you read the
+ * timeline; here they carry on past its end, run along a bus above the skills grid and
+ * branch into each skill card, which takes on its line's colour once the fill reaches it.
+ * While you scroll, signals leave the clock and run down to wherever the colour has reached.
  */
 const MID = 0.4;   // same reading line the timeline lanes fill against
+const PERIOD = 28; // clock wave period, px
+const AMP = 6;     // clock wave half-height, px
 
 type Route = { card: HTMLElement; full: SVGPathElement; base: SVGPathElement; fill: SVGPathElement; trunk: number; len: number; color: string };
 
@@ -15,11 +18,12 @@ const NS = 'http://www.w3.org/2000/svg';
 
 export function initFeed() {
   const graph = document.getElementById('graph');
-  const core = graph?.querySelector<HTMLElement>('.core');
+  const hero = document.querySelector<HTMLElement>('.hero .wrap');
+  const head = document.querySelector<HTMLElement>('#timeline .sec-h');
   const lanes = [graph?.querySelector<HTMLElement>('.lane.a'), graph?.querySelector<HTMLElement>('.lane.b')];
   const grid = document.querySelector<HTMLElement>('.skills-grid');
   const cards = Array.from(document.querySelectorAll<HTMLElement>('.skill-card'));
-  if (!graph || !core || !grid || !cards.length || lanes.some((l) => !l)) return;
+  if (!graph || !hero || !head || !grid || !cards.length || lanes.some((l) => !l)) return;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const svg = document.createElementNS(NS, 'svg');
@@ -29,6 +33,7 @@ export function initFeed() {
 
   let routes: Route[] = [];
   let startY = 0, coreY = 0, k = 1;
+  let wave: SVGPathElement | null = null, glow: SVGPathElement | null = null;
 
   const build = () => {
     svg.replaceChildren();
@@ -39,9 +44,35 @@ export function initFeed() {
     svg.setAttribute('height', String(docH));
     const g = grid.getBoundingClientRect();
     const gridTop = g.top + sy;
-    const cr = core.getBoundingClientRect();
-    coreY = cr.top + cr.height / 2 + sy;
-    const L = lanes.map((l) => { const r = l!.getBoundingClientRect(); return { x: r.left + r.width / 2 + sx, bottom: r.bottom + sy }; });
+    const L = lanes.map((l) => { const r = l!.getBoundingClientRect(); return { x: r.left + r.width / 2 + sx, top: r.top + sy, bottom: r.bottom + sy }; });
+    // The clock runs across the empty gap between the hero and the timeline heading.
+    const hr = hero.getBoundingClientRect(), tr = head.getBoundingClientRect();
+    coreY = (hr.bottom + tr.top) / 2 + sy;
+    const x0 = hr.left + sx, x1 = hr.right + sx;
+    let d = `M ${x0 - PERIOD} ${coreY + AMP}`;
+    for (let x = x0 - PERIOD; x < x1; x += PERIOD) d += ` h ${PERIOD / 2} v ${-2 * AMP} h ${PERIOD / 2} v ${2 * AMP}`;
+    const clip = document.createElementNS(NS, 'clipPath');
+    clip.id = 'clock-clip';
+    const cr = document.createElementNS(NS, 'rect');
+    Object.entries({ x: x0, y: coreY - AMP - 8, width: x1 - x0, height: 2 * AMP + 16 }).forEach(([a, v]) => cr.setAttribute(a, String(v)));
+    clip.appendChild(cr);
+    const clockG = document.createElementNS(NS, 'g');
+    clockG.setAttribute('clip-path', 'url(#clock-clip)');
+    glow = document.createElementNS(NS, 'path'); glow.setAttribute('d', d); glow.setAttribute('class', 'clock-glow');
+    wave = document.createElementNS(NS, 'path'); wave.setAttribute('d', d); wave.setAttribute('class', 'clock');
+    clockG.append(glow, wave);
+    // Taps from the clock down into the two colour lines.
+    const taps = document.createElementNS(NS, 'g');
+    L.forEach((l, i) => {
+      const t = document.createElementNS(NS, 'path');
+      t.setAttribute('d', `M ${l.x} ${coreY + AMP} V ${l.top}`);
+      t.setAttribute('class', `tap ${i ? 't-project' : 't-work'}`);
+      const n = document.createElementNS(NS, 'circle');
+      n.setAttribute('cx', String(l.x)); n.setAttribute('cy', String(coreY + AMP)); n.setAttribute('r', '3.5'); n.setAttribute('class', 'node');
+      taps.append(t, n);
+    });
+    svg.append(clip, taps, clockG);
+    phase();
     startY = Math.max(L[0].bottom, L[1].bottom);
     const bus = [gridTop - 11, gridTop - 19];
     const baseG = document.createElementNS(NS, 'g');
@@ -76,6 +107,19 @@ export function initFeed() {
     update();
   };
 
+  // Scrolling advances the clock's phase.
+  const phase = () => {
+    const off = -((scrollY * 0.35) % PERIOD);
+    wave?.setAttribute('transform', `translate(${off} 0)`);
+    glow?.setAttribute('transform', `translate(${off} 0)`);
+  };
+  let offT = 0;
+  const lightClock = () => {
+    wave?.classList.add('on'); glow?.classList.add('on');
+    clearTimeout(offT);
+    offT = window.setTimeout(() => { wave?.classList.remove('on'); glow?.classList.remove('on'); }, 160);
+  };
+
   const filled = (r: Route) => Math.min(r.len, Math.max(0, (scrollY + innerHeight * MID - startY) * k));
 
   const update = () => {
@@ -86,7 +130,7 @@ export function initFeed() {
     }
   };
 
-  // Signals: a dot leaves the core and runs down a line to where the colour has reached.
+  // Signals: a dot leaves the clock and runs down a line to where the colour has reached.
   let lastPulse = 0, alive = 0;
   const signal = () => {
     if (alive > 5) return;
@@ -118,13 +162,10 @@ export function initFeed() {
     requestAnimationFrame((t) => {
       queued = false;
       update();
-      if (!reduce && t - lastPulse > 260) {
-        lastPulse = t;
-        core.classList.remove('pulse');
-        void core.offsetWidth;
-        core.classList.add('pulse');
-        signal();
-      }
+      if (reduce) return;
+      phase();
+      lightClock();
+      if (t - lastPulse > 260) { lastPulse = t; signal(); }
     });
   }, { passive: true });
 
