@@ -7,7 +7,7 @@
   <button class="pet-hide" type="button" aria-label="Hide the octopus" title="Hide (bring back from search, Ctrl K)">×</button>
 </div>
 <style is:global>
-  .pet { position: fixed; left: 0; top: 0; z-index: 15; width: 20px; height: 20px; color: var(--dim); will-change: transform; }
+  .pet { position: fixed; left: 0; top: 0; z-index: 15; width: 20px; height: 20px; transform-origin: 50% 100%; color: var(--dim); will-change: transform; }
   .pet[hidden] { display: none; }
   .pet canvas { image-rendering: pixelated; display: block; }
   .pet .sprite { width: 20px; height: 20px; cursor: pointer; }

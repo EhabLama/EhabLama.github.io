@@ -1,11 +1,13 @@
 import { buildSheet, ANIMS, W, H } from './pet-sprite';
 
-// A tiny pixel octopus that stays on the bottom edge of the window, out of the
-// way of reading: it wanders, hops when clicked, and naps when you go idle.
+// A tiny pixel octopus that climbs around the edges of the window, out of the
+// way of reading: it crawls along all four borders (feet towards the edge),
+// hops when clicked, and naps when you go idle.
 
 const SCALE = 2;
 const KEY = 'pet';
 const IDLE_SLEEP_MS = 20000;
+const SPEED = 22; // px per second along the border
 const FPS: Record<string, number> = { idle: 3, walk: 8, sleep: 1.5, jump: 0, blink: 0 };
 
 type Mode = 'idle' | 'walk' | 'sleep' | 'jump';
@@ -24,28 +26,50 @@ export function initPet() {
   sprite.width = W; sprite.height = H;
   const PW = W * SCALE, PH = H * SCALE;
 
-  // Position is the pet's feet: x = left edge, y = feet line, in viewport px.
-  let x = innerWidth - PW - 24, y = groundY();
+  // The pet lives on the border of the window. `s` is its distance along that
+  // border, counter-clockwise from the bottom-left corner: bottom edge
+  // (left to right), right edge (up), top edge (right to left), left edge (down).
+  // Moving towards larger `s` is always the sprite's local "right".
+  let box = frameBox();
+  let s = box.w - PW; // start near the bottom-right corner
+  let dir = 1;
+  let walkLeft = 0;
   let mode: Mode = 'idle';
-  let facing = -1;
-  let walkTo = x;
   let modeUntil = performance.now() + 2500;
   let lastInput = performance.now();
   let blinkAt = performance.now() + 3000;
-  let jump: { t0: number; dur: number; sx: number; sy: number; target: () => [number, number]; peak: number; then: Mode } | null = null;
+  let jump: { t0: number; dur: number; peak: number } | null = null;
   let raf = 0;
   let timer = 0;
   let last = 0;
   let running = false;
 
-  function groundY() { return innerHeight - 4; }
-  function hop(target: () => [number, number], then: Mode) {
-    const [tx, ty] = target();
-    const dist = Math.hypot(tx - x, ty - y);
-    if (reduce.matches) { x = tx; y = ty; setMode(then); return; }
-    facing = tx >= x ? 1 : -1;
-    jump = { t0: performance.now(), dur: Math.min(1100, 380 + dist * 0.7), sx: x, sy: y, target, peak: 14 + dist * 0.18, then };
-    setMode('jump');
+  /** The usable window border: below sticky bars, inset a little from the edges. */
+  function frameBox() {
+    let top = 0;
+    for (const el of document.querySelectorAll<HTMLElement>('.top, .yindex')) {
+      if (getComputedStyle(el).position !== 'sticky') continue;
+      const r = el.getBoundingClientRect();
+      if (r.top < 200) top = Math.max(top, r.bottom);
+    }
+    top += 2;
+    const left = 2;
+    return { left, top, w: innerWidth - 2 - left, h: innerHeight - 2 - top };
+  }
+  const perimeter = () => 2 * (box.w + box.h);
+  const wrap = (d: number) => ((d % perimeter()) + perimeter()) % perimeter();
+
+  /** Feet position (viewport px) and rotation for a distance along the border. */
+  function place(d: number): [number, number, number] {
+    const { left, top, w, h } = box;
+    d = wrap(d);
+    if (d < w) return [left + d, top + h, 0];
+    d -= w;
+    if (d < h) return [left + w, top + h - d, -90];
+    d -= h;
+    if (d < w) return [left + w - d, top, 180];
+    d -= w;
+    return [left, top + d, 90];
   }
 
   function setMode(m: Mode, ms = 0) {
@@ -56,9 +80,15 @@ export function initPet() {
     wake();
   }
 
+  function hop() {
+    if (reduce.matches) { setMode('idle', 2000); return; }
+    jump = { t0: performance.now(), dur: 420, peak: 10 };
+    setMode('jump');
+  }
+
   function onInput() {
     lastInput = performance.now();
-    if (mode === 'sleep') hop(() => [x, groundY()], 'idle');
+    if (mode === 'sleep') hop();
   }
 
   function frame(name: string, i: number) {
@@ -69,14 +99,14 @@ export function initPet() {
 
   function drawZ(now: number) {
     zctx.clearRect(0, 0, zz.width, zz.height);
-    zctx.fillStyle = "#9257d8";
-    [4, 3].forEach((s, k) => {
+    zctx.fillStyle = '#9257d8';
+    [4, 3].forEach((size, k) => {
       const p = (now / 2400 + k * 0.5) % 1;
       const zx = 1 + Math.round(p * 4) + k * 4, zy = 11 - Math.round(p * 10);
       zctx.globalAlpha = Math.sin(p * Math.PI);
-      zctx.fillRect(zx, zy, s, 1);
-      for (let i = 1; i < s - 1; i++) zctx.fillRect(zx + s - 1 - i, zy + i, 1, 1);
-      zctx.fillRect(zx, zy + s - 1, s, 1);
+      zctx.fillRect(zx, zy, size, 1);
+      for (let i = 1; i < size - 1; i++) zctx.fillRect(zx + size - 1 - i, zy + i, 1, 1);
+      zctx.fillRect(zx, zy + size - 1, size, 1);
     });
     zctx.globalAlpha = 1;
   }
@@ -87,6 +117,8 @@ export function initPet() {
     const still = reduce.matches;
     const dt = Math.min(50, last ? now - last : 16) / 1000;
     last = now;
+    let lift = 0;
+    box = frameBox();
 
     if (mode !== 'sleep' && mode !== 'jump' && now - lastInput > IDLE_SLEEP_MS) setMode('sleep');
 
@@ -94,34 +126,29 @@ export function initPet() {
       case 'jump': {
         const j = jump!;
         const t = Math.min(1, (now - j.t0) / j.dur);
-        const [tx, ty] = j.target();
-        const e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
-        x = j.sx + (tx - j.sx) * e;
-        y = j.sy + (ty - j.sy) * e - j.peak * 4 * t * (1 - t);
-        const phase = now - j.t0 < 90 ? 0 : t < 0.45 ? 1 : t < 0.95 ? 2 : 0;
-        frame('jump', t > 0.55 && j.sy < ty ? 3 : phase);
-        if (t >= 1) { jump = null; setMode(j.then, 1500 + Math.random() * 2500); }
+        lift = j.peak * 4 * t * (1 - t);
+        frame('jump', now - j.t0 < 80 ? 0 : t < 0.45 ? 1 : t < 0.95 ? 2 : 0);
+        if (t >= 1) { jump = null; setMode('idle', 1500 + Math.random() * 2500); }
         break;
       }
       case 'sleep': {
-        y = groundY();
         frame('sleep', still ? 0 : Math.floor(now / 1000 * FPS.sleep));
         drawZ(still ? 0 : now);
         break;
       }
       case 'walk': {
-        y = groundY();
-        const step = 14 * dt * facing;
-        if (Math.abs(walkTo - x) <= Math.abs(step)) { x = walkTo; setMode('idle', 2000 + Math.random() * 4000); }
-        else x += step;
+        const step = Math.min(walkLeft, SPEED * dt);
+        s += step * dir;
+        walkLeft -= step;
+        if (walkLeft <= 0) setMode('idle', 2000 + Math.random() * 4000);
         frame('walk', Math.floor(now / 1000 * FPS.walk));
         break;
       }
       case 'idle': {
-        y = groundY();
         if (!still && now > modeUntil) {
-          walkTo = 12 + Math.random() * Math.max(0, innerWidth - PW - 24);
-          facing = walkTo > x ? 1 : -1;
+          // Wander a stretch of border; often far enough to turn a corner.
+          walkLeft = 60 + Math.random() * 360;
+          if (Math.random() < 0.3) dir = -dir;
           setMode('walk');
         }
         frame(now > blinkAt - 140 && now < blinkAt ? 'blink' : 'idle', still ? 0 : Math.floor(now / 1000 * FPS.idle));
@@ -130,9 +157,11 @@ export function initPet() {
     }
     if (now > blinkAt) blinkAt = now + 2500 + Math.random() * 4000;
 
-    x = Math.max(4, Math.min(innerWidth - PW - 4, x));
-    root!.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y - PH)}px, 0)`;
-    sprite.style.transform = facing > 0 ? 'scaleX(-1)' : '';
+    s = wrap(s);
+    const [fx, fy, rot] = place(s);
+    root!.style.transform =
+      `translate3d(${Math.round(fx - PW / 2)}px, ${Math.round(fy - PH)}px, 0) rotate(${rot}deg) translateY(${-Math.round(lift)}px)`;
+    sprite.style.transform = dir > 0 ? 'scaleX(-1)' : '';
 
     // Static poses need far fewer frames; moving ones run every frame.
     const busy = mode === 'jump' || mode === 'walk';
@@ -140,6 +169,7 @@ export function initPet() {
     if (busy) raf = requestAnimationFrame(tick);
     else timer = window.setTimeout(() => { timer = 0; raf = requestAnimationFrame(tick); }, still ? 1000 : 120);
   }
+
   function wake() {
     if (!running) return;
     if (timer) { clearTimeout(timer); timer = 0; }
@@ -150,7 +180,7 @@ export function initPet() {
     if (running) return;
     running = true;
     root!.hidden = false;
-    y = groundY();
+    box = frameBox();
     wake();
   }
   function stop() {
@@ -169,18 +199,20 @@ export function initPet() {
   hideBtn.addEventListener('click', (e) => { e.stopPropagation(); setEnabled(false); });
   sprite.addEventListener('click', () => {
     lastInput = performance.now();
-    if (mode === 'jump') return;
-    hop(() => [x, groundY()], 'idle');
+    if (mode !== 'jump') hop();
   });
   document.addEventListener('palette:action', (e) => {
     if ((e as CustomEvent).detail === 'pet') setEnabled(root.hidden !== false);
   });
 
-  addEventListener('scroll', () => {
-    onInput();
-  }, { passive: true });
-  for (const ev of ['pointermove', 'pointerdown', 'keydown', 'touchstart']) addEventListener(ev, onInput, { passive: true });
-  addEventListener('resize', () => { if (mode !== 'jump') y = groundY(); wake(); });
+  for (const ev of ['scroll', 'pointermove', 'pointerdown', 'keydown', 'touchstart']) addEventListener(ev, onInput, { passive: true });
+  addEventListener('resize', () => {
+    // Keep the same share of the way round the border.
+    const f = s / perimeter();
+    box = frameBox();
+    s = f * perimeter();
+    wake();
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { cancelAnimationFrame(raf); raf = 0; clearTimeout(timer); timer = 0; }
     else wake();
