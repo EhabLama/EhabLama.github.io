@@ -1,6 +1,6 @@
 ---
 // Hobbies, each with a small pixel scene of the site's octopus (src/scripts/hobby-sprites.ts).
-// A hobby with `chords` shows that progression cycling in time instead of a caption (src/scripts/chords.ts).
+// A hobby with `chords` shows that progression, one chord at a time, instead of a caption (src/scripts/chords.ts).
 import type { CollectionEntry } from 'astro:content';
 import { chordHTML } from '../scripts/chords';
 interface Props { cv: CollectionEntry<'cv'> }
@@ -19,17 +19,9 @@ const hobbies = cv.data.hobbies;
               <h3>{h.label}</h3>
               {h.text && <p>{h.text}</p>}
               {h.chords && (
-                <div class="prog" data-bpm={h.chords.bpm} data-bars={JSON.stringify(h.chords.bars)}>
-                  <p class="chord-line">
-                    <span class="chord-now" set:html={chordHTML(h.chords.bars[0][0])} />
-                    <span class="chord-next meta">then <span set:html={chordHTML(h.chords.bars[0][1] ?? h.chords.bars[1][0])} /></span>
-                  </p>
-                  <ol class="bars" aria-hidden="true">{h.chords.bars.map((b) => <li style={`--n:${b.length}`}></li>)}</ol>
-                  <p class="meta prog-meta">
-                    <span><em>{h.chords.song}</em> · {h.chords.by}</span>
-                    <button type="button" class="listen" aria-pressed="false">Listen</button>
-                  </p>
-                </div>
+                <p class="prog" data-bpm={h.chords.bpm} data-bars={JSON.stringify(h.chords.bars)} aria-label="Chord progression">
+                  <span class="chord-now" set:html={chordHTML(h.chords.bars[0][0])} />
+                </p>
               )}
             </div>
           </li>
