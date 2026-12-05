@@ -2,7 +2,7 @@ import { buildSheet, ANIMS, W, H } from './pet-sprite';
 
 // A tiny pixel octopus that climbs around the edges of the window, out of the
 // way of reading: it crawls along all four borders (feet towards the edge),
-// hops when clicked, and naps when you go idle.
+// leaps to another spot on the border when clicked, and naps when you go idle.
 
 const SCALE = 2;
 const KEY = 'pet';
@@ -38,7 +38,7 @@ export function initPet() {
   let modeUntil = performance.now() + 2500;
   let lastInput = performance.now();
   let blinkAt = performance.now() + 3000;
-  let jump: { t0: number; dur: number; peak: number } | null = null;
+  let jump: { t0: number; dur: number; peak: number; to?: number } | null = null;
   let raf = 0;
   let timer = 0;
   let last = 0;
@@ -86,6 +86,17 @@ export function initPet() {
     setMode('jump');
   }
 
+  /** Leap across the window to a random spot on another part of the border. */
+  function leap() {
+    const P = perimeter();
+    const to = wrap(s + P * (0.25 + Math.random() * 0.5));
+    if (reduce.matches) { s = to; setMode('idle', 2000); return; }
+    const [ax, ay] = place(s), [bx, by] = place(to);
+    const dist = Math.hypot(bx - ax, by - ay);
+    jump = { t0: performance.now(), dur: Math.min(1400, 450 + dist * 0.6), peak: 40 + dist * 0.15, to };
+    setMode('jump');
+  }
+
   function onInput() {
     lastInput = performance.now();
     if (mode === 'sleep') hop();
@@ -118,6 +129,7 @@ export function initPet() {
     const dt = Math.min(50, last ? now - last : 16) / 1000;
     last = now;
     let lift = 0;
+    let air: [number, number, number, number] | null = null;
     box = frameBox();
 
     if (mode !== 'sleep' && mode !== 'jump' && now - lastInput > IDLE_SLEEP_MS) setMode('sleep');
@@ -126,9 +138,14 @@ export function initPet() {
       case 'jump': {
         const j = jump!;
         const t = Math.min(1, (now - j.t0) / j.dur);
-        lift = j.peak * 4 * t * (1 - t);
+        if (j.to === undefined) lift = j.peak * 4 * t * (1 - t);
+        else air = [s, j.to, t, j.peak];
         frame('jump', now - j.t0 < 80 ? 0 : t < 0.45 ? 1 : t < 0.95 ? 2 : 0);
-        if (t >= 1) { jump = null; setMode('idle', 1500 + Math.random() * 2500); }
+        if (t >= 1) {
+          if (j.to !== undefined) { s = j.to; air = null; }
+          jump = null;
+          setMode('idle', 1500 + Math.random() * 2500);
+        }
         break;
       }
       case 'sleep': {
@@ -158,7 +175,21 @@ export function initPet() {
     if (now > blinkAt) blinkAt = now + 2500 + Math.random() * 4000;
 
     s = wrap(s);
-    const [fx, fy, rot] = place(s);
+    let [fx, fy, rot] = place(s);
+    if (air) {
+      // Mid-leap: straight line between the two spots, bowed towards the
+      // middle of the window, turning to land feet-first on the new edge.
+      const [from, to, t, peak] = air;
+      const [ax, ay, ar] = place(from), [bx, by, br] = place(to);
+      const e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+      fx = ax + (bx - ax) * e; fy = ay + (by - ay) * e;
+      const cx = innerWidth / 2 - fx, cy = innerHeight / 2 - fy, cl = Math.hypot(cx, cy) || 1;
+      const bow = peak * 4 * t * (1 - t);
+      fx += (cx / cl) * bow; fy += (cy / cl) * bow;
+      let dr = br - ar;
+      if (dr > 180) dr -= 360; else if (dr < -180) dr += 360;
+      rot = ar + dr * e;
+    }
     root!.style.transform =
       `translate3d(${Math.round(fx - PW / 2)}px, ${Math.round(fy - PH)}px, 0) rotate(${rot}deg) translateY(${-Math.round(lift)}px)`;
     sprite.style.transform = dir > 0 ? 'scaleX(-1)' : '';
@@ -199,7 +230,7 @@ export function initPet() {
   hideBtn.addEventListener('click', (e) => { e.stopPropagation(); setEnabled(false); });
   sprite.addEventListener('click', () => {
     lastInput = performance.now();
-    if (mode !== 'jump') hop();
+    if (mode !== 'jump') leap();
   });
   document.addEventListener('palette:action', (e) => {
     if ((e as CustomEvent).detail === 'pet') setEnabled(root.hidden !== false);
