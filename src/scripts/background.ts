@@ -299,7 +299,7 @@ function runSchematic(canvas: HTMLCanvasElement) {
   let rt = 0;
   const relayout = () => { clearTimeout(rt); rt = window.setTimeout(() => { measure(); draw(); kick(); }, 120); };
   addEventListener('resize', () => { clearTimeout(rt); rt = window.setTimeout(() => { resize(); draw(); }, 150); });
-  new ResizeObserver(relayout).observe(document.querySelector('main') ?? document.body);
+  new ResizeObserver(() => { measure(); draw(); kick(); }).observe(document.querySelector('main') ?? document.body);
   document.fonts?.ready.then(relayout);
   const recolor = () => { colors(); draw(); };
   new MutationObserver(recolor).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

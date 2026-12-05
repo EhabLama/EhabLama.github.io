@@ -241,3 +241,7 @@ svg.feed { position: absolute; left: 0; top: 0; z-index: -1; pointer-events: non
 .feed.on .cell { animation: cell .72s steps(1) infinite; }
 @keyframes cell { 0% { fill: var(--accent); } 35% { fill: color-mix(in srgb, var(--accent) 22%, var(--panel)); } }
 @media (prefers-reduced-motion: reduce) { .feed .f-fill { transition: none; } .feed.on .p-flow, .feed.on .cell { animation: none; } }
+html.wire-hover, html.wire-hover body { cursor: pointer; }
+/* timeline.ts compensates scroll itself when blocks above the screen open */
+html { overflow-anchor: none; }
+.e.now .fold { transition: none !important; }

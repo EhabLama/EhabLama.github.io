@@ -32,6 +32,17 @@ export function initTimeline() {
       // so nothing above the reader ever collapses and shifts the page.
       const manual = e.dataset.manual;
       const open = manual ? manual === 'open' : top < reveal || e.matches(':hover');
+      if (open && !e.classList.contains('open') && e.getBoundingClientRect().bottom < 0) {
+        // Opening a block that's already above the screen (fast scrolling) would push
+        // everything below it down. Open it instantly and scroll by the same amount, so
+        // the page doesn't jump on any browser.
+        const before = e.offsetHeight;
+        e.classList.add('now', 'open');
+        const grow = e.offsetHeight - before;
+        if (grow) scrollBy(0, grow);
+        requestAnimationFrame(() => e.classList.remove('now'));
+        continue;
+      }
       e.classList.toggle('open', open);
     }
     const yr = cur?.dataset.year ?? '';

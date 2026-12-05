@@ -10,7 +10,32 @@
  */
 const MID = 0.4;   // same reading line the timeline lanes fill against
 
-type Route = { card: HTMLElement; full: SVGPathElement; base: SVGPathElement; fill: SVGPathElement; trunk: number; len: number; color: string };
+type Pt = [number, number];
+type Route = { card: HTMLElement; full: Pt[]; fill: SVGPathElement; trunk: number; len: number; color: string };
+type Wire = { pts: Pt[]; kind: 'in' | 'out'; route?: Route; color: string };
+
+const polyLen = (p: Pt[]) => p.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0);
+const pointAt = (p: Pt[], d: number): Pt => {
+  for (let i = 1; i < p.length; i++) {
+    const l = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
+    if (d <= l || i === p.length - 1) { const t = l ? Math.min(1, Math.max(0, d / l)) : 0; return [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * t, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * t]; }
+    d -= l;
+  }
+  return p[0];
+};
+// Distance from q to the polyline, and how far along the polyline the nearest point is.
+const nearest = (p: Pt[], q: Pt) => {
+  let best = Infinity, along = 0, acc = 0;
+  for (let i = 1; i < p.length; i++) {
+    const [ax, ay] = p[i - 1], [bx, by] = p[i];
+    const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy, l = Math.sqrt(l2);
+    const t = l2 ? Math.max(0, Math.min(1, ((q[0] - ax) * dx + (q[1] - ay) * dy) / l2)) : 0;
+    const d = Math.hypot(q[0] - ax - dx * t, q[1] - ay - dy * t);
+    if (d < best) { best = d; along = acc + l * t; }
+    acc += l;
+  }
+  return { d: best, along };
+};
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -32,10 +57,14 @@ export function initFeed() {
   let routes: Route[] = [];
   let startY = 0, coreY = 0, k = 1;
   let chipG: SVGGElement | null = null;
+  let chipBox = [0, 0, 0, 0];
+  let wires: Wire[] = [];
+  const dotsG = document.createElementNS(NS, 'g');
 
   const build = () => {
     svg.replaceChildren();
     routes = [];
+    wires = [];
     const sy = scrollY, sx = scrollX;
     const docH = document.documentElement.scrollHeight;
     svg.setAttribute('width', String(document.documentElement.scrollWidth));
@@ -72,6 +101,7 @@ export function initFeed() {
         const x1 = tipX + side * run, x2 = x1 + side * Math.abs(jog || 0);
         if ((edge - x2) * side < 30) continue;
         const d = `M ${edge} ${y + jog} H ${x2} L ${x1} ${y} H ${tipX}`;
+        wires.push({ kind: 'in', color: 'var(--accent)', pts: [[edge, y + jog], [x2, y + jog], [x1, y], [tipX, y]] });
         el('path', { d, class: 'p-base' }, powerG);
         el('path', { d, class: 'p-flow' }, powerG);
         el('circle', { cx: x2, cy: y + jog, r: 1.6, class: 'p-via' }, powerG);
@@ -111,6 +141,7 @@ export function initFeed() {
     }
     // Outputs: from the two middle bottom pins down into the lanes.
     coreY = cy + half + pinLen;
+    chipBox = [cx - half - pinLen, cy - half - pinLen, cx + half + pinLen, cy + half + pinLen];
     L.forEach((l, i) => el('path', { d: `M ${l.x} ${coreY} V ${l.top}`, class: `tap ${i ? 't-project' : 't-work'}` }, svg));
     startY = Math.max(L[0].bottom, L[1].bottom);
     const bus = [gridTop - 11, gridTop - 19];
@@ -124,21 +155,24 @@ export function initFeed() {
       const r = card.getBoundingClientRect();
       const left = r.left + sx, top = r.top + sy;
       // First-row cards are fed from above; later rows through the gap on their left.
-      const tail = top - gridTop < 6
-        ? `H ${left + r.width / 2} V ${top}`
-        : `H ${left - 7} V ${top + 24} H ${left}`;
-      const cont = `M ${x} ${startY} V ${bus[lane]} ${tail}`;
-      const mk = (d: string, cls: string, parent: Element) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('class', cls); parent.appendChild(p); return p; };
-      const base = mk(cont, 'f-base', baseG);
-      const fill = mk(cont, `f-fill ${lane ? 't-project' : 't-work'}`, fillG);
-      const full = document.createElementNS(NS, 'path');
-      full.setAttribute('d', `M ${x} ${coreY} V ${startY} ${cont.slice(cont.indexOf('V'))}`);
-      const len = fill.getTotalLength();
+      const tailPts: Pt[] = top - gridTop < 6
+        ? [[left + r.width / 2, bus[lane]], [left + r.width / 2, top]]
+        : [[left - 7, bus[lane]], [left - 7, top + 24], [left, top + 24]];
+      const cont: Pt[] = [[x, startY], [x, bus[lane]], ...tailPts];
+      const d = 'M ' + cont.map((q) => q.join(' ')).join(' L ');
+      const mk = (cls: string, parent: Element) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('class', cls); parent.appendChild(p); return p; };
+      mk('f-base', baseG);
+      const fill = mk(`f-fill ${lane ? 't-project' : 't-work'}`, fillG);
+      const len = polyLen(cont);
       fill.style.strokeDasharray = `${len} ${len}`;
       card.classList.toggle('t-work', !lane);
       card.classList.toggle('t-project', !!lane);
-      routes.push({ card, full, base, fill, trunk: startY - coreY, len, color: lane ? 'var(--project)' : 'var(--work)' });
+      const color = lane ? 'var(--project)' : 'var(--work)';
+      const route: Route = { card, full: [[x, coreY], ...cont], fill, trunk: startY - coreY, len, color };
+      routes.push(route);
+      wires.push({ kind: 'out', route, color, pts: route.full });
     });
+    svg.appendChild(dotsG);
     // Fill fast enough that every card is fed before the bottom of the page.
     const maxLine = docH - innerHeight + innerHeight * MID;
     const room = Math.max(1, maxLine - startY);
@@ -164,30 +198,69 @@ export function initFeed() {
     }
   };
 
-  // Signals: a dot leaves the chip and runs down a line to where the colour has reached.
+  // Signals: a dot runs along a wire from `from` to `to` (distances along it).
   let lastPulse = 0, alive = 0;
-  const signal = () => {
-    if (alive > 5) return;
-    const r = routes[(Math.random() * routes.length) | 0];
-    const line = scrollY + innerHeight * MID;
-    const end = line < startY ? Math.max(0, line - coreY) : r.trunk + filled(r);
-    if (end < 20) return;
+  const run = (pts: Pt[], from: number, to: number, color: string, done?: () => void) => {
     const dot = document.createElementNS(NS, 'circle');
     dot.setAttribute('r', '2.6');
     dot.setAttribute('class', 'f-dot');
-    dot.style.fill = r.color;
-    svg.appendChild(dot);
+    dot.style.fill = color;
+    dotsG.appendChild(dot);
     alive++;
-    const t0 = performance.now(), dur = Math.min(1600, 350 + end / 2.2);
+    const dist = Math.abs(to - from);
+    const t0 = performance.now(), dur = Math.min(1600, 300 + dist / 2.2);
     const step = (t: number) => {
       const u = Math.min(1, (t - t0) / dur);
-      const p = r.full.getPointAtLength(end * (1 - (1 - u) * (1 - u)));
-      dot.setAttribute('cx', String(p.x)); dot.setAttribute('cy', String(p.y));
+      const e = 1 - (1 - u) * (1 - u);
+      const [x, y] = pointAt(pts, from + (to - from) * e);
+      dot.setAttribute('cx', String(x)); dot.setAttribute('cy', String(y));
       dot.style.opacity = String(u > 0.85 ? (1 - u) / 0.15 : 1);
-      if (u < 1) requestAnimationFrame(step); else { dot.remove(); alive--; }
+      if (u < 1) requestAnimationFrame(step); else { dot.remove(); alive--; done?.(); }
     };
     requestAnimationFrame(step);
   };
+  // Out of the chip and down a route, to where its colour has reached (at least `min`).
+  const signal = (r = routes[(Math.random() * routes.length) | 0], min = 0, force = false) => {
+    if (!r || (!force && alive > 5)) return;
+    const line = scrollY + innerHeight * MID;
+    const reach = line < startY ? Math.max(0, line - coreY) : r.trunk + filled(r);
+    const end = Math.min(polyLen(r.full), Math.max(reach, min));
+    if (end < 20) return;
+    run(r.full, 0, end, r.color);
+  };
+  const burst = () => {
+    power();
+    for (let i = 0; i < 10; i++) setTimeout(() => signal(routes[i % routes.length], 420, true), i * 70);
+  };
+
+  // Clicks: the chip sends a burst; a wire sends one signal along itself.
+  const SKIP = 'a, button, input, textarea, select, label, dialog, .e, .card, .overview, .filters, .yindex, .facts, [class*="pet"]';
+  const hit = (ev: MouseEvent) => {
+    if ((ev.target as Element | null)?.closest?.(SKIP)) return null;
+    const q: Pt = [ev.pageX, ev.pageY];
+    const [x0, y0, x1, y1] = chipBox;
+    if (q[0] > x0 - 4 && q[0] < x1 + 4 && q[1] > y0 - 4 && q[1] < y1 + 4) return { chip: true as const };
+    let best: { w: Wire; along: number; d: number } | null = null;
+    for (const w of wires) { const n = nearest(w.pts, q); if (n.d < 8 && (!best || n.d < best.d)) best = { w, ...n }; }
+    // The timeline lanes are wires too: route through whichever card route uses that lane.
+    if (!best) for (const r of routes) { const n = nearest(r.full.slice(0, 2), q); if (n.d < 8) { best = { w: { kind: 'out', route: r, color: r.color, pts: r.full }, ...n }; break; } }
+    return best ? { chip: false as const, ...best } : null;
+  };
+  if (!reduce) {
+    addEventListener('click', (ev) => {
+      const h = hit(ev);
+      if (!h) return;
+      if (h.chip) { burst(); return; }
+      if (h.w.kind === 'in') run(h.w.pts, 0, polyLen(h.w.pts), 'var(--accent)', power);
+      else signal(h.w.route, h.along + 60, true);
+    });
+    let mq = false;
+    addEventListener('pointermove', (ev) => {
+      if (mq) return;
+      mq = true;
+      requestAnimationFrame(() => { mq = false; document.documentElement.classList.toggle('wire-hover', !!hit(ev)); });
+    }, { passive: true });
+  }
 
   let queued = false;
   addEventListener('scroll', () => {
@@ -202,9 +275,11 @@ export function initFeed() {
     });
   }, { passive: true });
 
+  // Rebuild in the same frame the layout changes (timeline blocks folding open push the
+  // skills section down), so the lines never lag behind the cards.
   let rt = 0;
   const rebuild = () => { clearTimeout(rt); rt = window.setTimeout(build, 120); };
-  new ResizeObserver(rebuild).observe(document.querySelector('main') ?? document.body);
+  new ResizeObserver(() => build()).observe(document.querySelector('main') ?? document.body);
   addEventListener('resize', rebuild);
   document.fonts?.ready.then(rebuild);
   build();

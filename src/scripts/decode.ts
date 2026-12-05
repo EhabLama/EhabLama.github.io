@@ -65,11 +65,12 @@ export function initDecode() {
   document.documentElement.classList.add('decode');
 
   // Show as many of the word's bytes as fit in the word's own width (mono advance ≈ 0.58em at 0.86em).
+  let fontPx = new WeakMap<HTMLElement, number>();
   const measure = () => {
     for (const w of words) {
       const r = w.el.getBoundingClientRect();
       w.y = r.top + r.height / 2 + scrollY;
-      const em = parseFloat(getComputedStyle(w.el).fontSize) * 0.86 * 0.58;
+      const em = (fontPx.get(w.el) ?? fontPx.set(w.el, parseFloat(getComputedStyle(w.el).fontSize)).get(w.el)!) * 0.86 * 0.58;
       const fit = Math.max(1, Math.floor((r.width + 1) / em));
       w.code = w.full.slice(0, fit >= w.step ? fit - (fit % w.step) : fit); // whole bytes where they fit
       if (w.enc && !rolling.has(w)) w.el.dataset.x = w.code;
@@ -127,8 +128,9 @@ export function initDecode() {
   // Timeline blocks fold open and shut, so re-measure whenever the layout changes.
   let rt = 0;
   const relayout = () => { clearTimeout(rt); rt = window.setTimeout(() => { measure(); update(true); }, 80); };
-  new ResizeObserver(relayout).observe(document.querySelector('main') ?? document.body);
-  addEventListener('resize', relayout);
+  // Re-measure in the same frame the layout changes, so words never decode at stale positions.
+  new ResizeObserver(() => { measure(); update(true); }).observe(document.querySelector('main') ?? document.body);
+  addEventListener('resize', () => { fontPx = new WeakMap(); relayout(); });
   document.fonts?.ready.then(relayout);
 
   measure();
