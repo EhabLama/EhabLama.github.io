@@ -30,7 +30,13 @@ const cv = defineCollection({
     sample: z.boolean().default(false),
     pdf: z.string().optional(),      // e.g. /cv.pdf (put the file in public/)
     skills: z.array(z.object({ label: z.string(), items: z.array(z.string()) })),
-    hobbies: z.array(z.object({ label: z.string(), text: z.string(), scene: z.enum(['guitar', 'surf', 'games']) })).default([]),
+    hobbies: z.array(z.object({
+      label: z.string(),
+      scene: z.enum(['guitar', 'surf', 'games']),
+      text: z.string().optional(),
+      // a chord progression that cycles in place of the text: one array of chords per bar
+      chords: z.object({ song: z.string(), by: z.string(), bpm: z.number(), bars: z.array(z.array(z.string())) }).optional(),
+    })).default([]),
     timezone: z.string().default('Asia/Makassar'), // IANA zone for the live clock in the hero
     links: z.array(z.object({ label: z.string(), text: z.string(), href: z.string() })),
   }),

@@ -202,6 +202,29 @@ dialog.pal::backdrop { background: rgb(0 0 0 / .45); }
 .hobby p { margin: 0; font-size: 15px; }
 @media (min-width: 900px) { .hobby { flex-direction: column; align-items: flex-start; } .hobby .scene { width: calc(var(--w, 24) * 5px); height: calc(var(--h, 12) * 5px); margin-bottom: 6px; } }
 
+.prog { margin-top: 2px; }
+.chord-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; margin: 0; min-height: 40px; }
+.chord-now { font: 800 28px/1.2 var(--mono); letter-spacing: -.02em; color: var(--ink); }
+.chord-now .q { font-weight: 600; }
+.chord-now sup { font-size: .5em; font-weight: 600; margin-left: 1px; color: var(--accent); }
+.chord-next { white-space: nowrap; }
+.chord-next sup { font-size: .75em; }
+.chord-now.in { animation: chord-in .25s ease-out; }
+@keyframes chord-in { from { opacity: 0; transform: translateY(4px); } }
+.bars { list-style: none; display: flex; gap: 3px; margin: 8px 0 8px; padding: 0; }
+.bars li { flex: 1; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 10%, transparent); transition: background .2s; }
+.bars li.past { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+.bars li.on { background: var(--accent); }
+.prog-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin: 0; }
+.prog-meta em { font-style: normal; color: var(--ink); }
+.listen { font: 600 12px var(--mono); color: var(--dim); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+.listen::before { content: "▶ "; font-size: .85em; }
+.listen[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); }
+.listen[aria-pressed="true"]::before { content: "■ "; }
+.listen:hover, .listen:focus-visible { border-color: var(--accent); color: var(--ink); outline: 0; }
+.hobby > div { flex: 1; }
+@media (prefers-reduced-motion: reduce) { .chord-now.in { animation: none; } }
+
 /* footer */
 .site-foot { padding-block: 28px; border-top: 1px solid var(--line); }
 .site-foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; font: 13px var(--mono); color: var(--dim); }
