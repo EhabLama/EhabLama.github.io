@@ -6,7 +6,7 @@ import { buildSheet, ANIMS, W, H } from './pet-sprite';
 
 const SCALE = 2;
 const KEY = 'pet';
-const IDLE_SLEEP_MS = 20000;
+const IDLE_SLEEP_MS = 8000;
 const SPEED = 22; // px per second along the border
 const FPS: Record<string, number> = { idle: 3, walk: 8, sleep: 1.5, jump: 0, blink: 0 };
 
